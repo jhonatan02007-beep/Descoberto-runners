@@ -61,6 +61,7 @@ const appId = typeof __app_id !== 'undefined' ? __app_id : 'descoberto-runners';
 // Senha do professor lida via variável de ambiente na Vercel (VITE_COACH_PIN)
 // Nunca deixar a senha hardcoded em texto puro no código-fonte.
 const ENV_COACH_PIN =
+  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_COACH_PIN) ||
   (typeof process !== 'undefined' && process.env && process.env.VITE_COACH_PIN) ||
   (typeof window !== 'undefined' && window.__COACH_PIN__) ||
   '';
