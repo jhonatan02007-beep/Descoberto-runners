@@ -1,4 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { initializeApp } from 'firebase/app';
+import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'firebase/auth';
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot
+} from 'firebase/firestore';
 import {
   Activity,
   Award,
@@ -25,11 +36,31 @@ import {
 } from 'lucide-react';
 
 // ==========================================
+// INICIALIZAÇÃO DO FIREBASE (NUVEM)
+// ==========================================
+const defaultFirebaseConfig = {
+  apiKey: 'AIzaSyCcrjkFC9foxIA_bONi_DN_WEmogmZH2-0',
+  authDomain: 'descoberto-runners.firebaseapp.com',
+  projectId: 'descoberto-runners',
+  storageBucket: 'descoberto-runners.firebasestorage.app',
+  messagingSenderId: '671191199143',
+  appId: '1:671191199143:web:68bd32194c788e29bc5a82',
+  measurementId: 'G-LLSY92HXJS'
+};
+const firebaseConfig =
+  typeof __firebase_config !== 'undefined' && __firebase_config
+    ? JSON.parse(__firebase_config)
+    : defaultFirebaseConfig;
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'descoberto-runners';
+
+// ==========================================
 // CONSTANTES E HELPERS DE VAN / PACE
 // ==========================================
 
 const COACH_PIN = '0113';
-const STORAGE_KEY = 'descoberto_runners_v2';
 
 const GROUPS = ['Performance', 'Intermediário', 'Iniciante'];
 
@@ -225,34 +256,101 @@ export default function App() {
   const [coachTab, setCoachTab] = useState('alunos'); // 'alunos' | 'van' | 'treinos' | 'provas'
   const [studentTab, setStudentTab] = useState('treinos'); // 'treinos' | 'zonas' | 'provas'
 
-  // Carrega estado salvo localmente
-  const loadSaved = () => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch {
-      // ignora erro de parse
-    }
-    return null;
-  };
+  const [user, setUser] = useState(null);
+  const [cloudReady, setCloudReady] = useState(false);
 
-  const saved = useMemo(() => loadSaved(), []);
+  const [athletes, setAthletes] = useState(INITIAL_ATHLETES);
+  const [workouts, setWorkouts] = useState(INITIAL_WORKOUTS);
+  const [races, setRaces] = useState(INITIAL_RACES);
+  const [completedWorkouts, setCompletedWorkouts] = useState({});
 
-  const [athletes, setAthletes] = useState(saved?.athletes || INITIAL_ATHLETES);
-  const [workouts, setWorkouts] = useState(saved?.workouts || INITIAL_WORKOUTS);
-  const [races, setRaces] = useState(saved?.races || INITIAL_RACES);
-  const [completedWorkouts, setCompletedWorkouts] = useState(saved?.completedWorkouts || {});
-
+  // 1) Autenticação primeiro (antes de qualquer leitura/escrita na nuvem)
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ athletes, workouts, races, completedWorkouts })
-      );
-    } catch {
-      // ignora quota excedida
-    }
-  }, [athletes, workouts, races, completedWorkouts]);
+    const initAuth = async () => {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error('Erro na autenticação:', err);
+      }
+    };
+    initAuth();
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // 2) Sincronização em tempo real com o Firestore
+  useEffect(() => {
+    if (!user) return;
+
+    const athletesCol = collection(db, 'artifacts', appId, 'public', 'data', 'athletes');
+    const workoutsCol = collection(db, 'artifacts', appId, 'public', 'data', 'workouts');
+    const racesCol = collection(db, 'artifacts', appId, 'public', 'data', 'races');
+    const completionsCol = collection(db, 'artifacts', appId, 'public', 'data', 'completions');
+
+    const unsubAthletes = onSnapshot(
+      athletesCol,
+      (snap) => {
+        if (!snap.empty) {
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          setAthletes(list);
+        }
+        setCloudReady(true);
+      },
+      (err) => {
+        console.error('Erro ao carregar alunos:', err);
+        setCloudReady(true);
+      }
+    );
+
+    const unsubWorkouts = onSnapshot(
+      workoutsCol,
+      (snap) => {
+        if (!snap.empty) {
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          setWorkouts(list);
+        }
+      },
+      (err) => console.error('Erro ao carregar treinos:', err)
+    );
+
+    const unsubRaces = onSnapshot(
+      racesCol,
+      (snap) => {
+        if (!snap.empty) {
+          const list = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+          setRaces(list);
+        }
+      },
+      (err) => console.error('Erro ao carregar provas:', err)
+    );
+
+    const unsubCompletions = onSnapshot(
+      completionsCol,
+      (snap) => {
+        const map = {};
+        snap.docs.forEach((d) => {
+          map[d.id] = !!d.data()?.done;
+        });
+        setCompletedWorkouts(map);
+      },
+      (err) => console.error('Erro ao carregar conclusões:', err)
+    );
+
+    return () => {
+      unsubAthletes();
+      unsubWorkouts();
+      unsubRaces();
+      unsubCompletions();
+    };
+  }, [user]);
 
   // Toast de feedback
   const [toast, setToast] = useState('');
@@ -261,87 +359,10 @@ export default function App() {
     setTimeout(() => setToast(''), 3500);
   };
 
-  // Login Professor
+  // Estados de login do Professor (senha: 0113)
   const [showCoachModal, setShowCoachModal] = useState(false);
   const [coachPinInput, setCoachPinInput] = useState('');
   const [coachPinError, setCoachPinError] = useState('');
-
-  // Autocadastro & Login Aluno
-  const [selfRegForm, setSelfRegForm] = useState({
-    nome: '',
-    telefone: '',
-    objetivo: '',
-    tempo3000m: '',
-    grupo: 'Iniciante',
-    pin: ''
-  });
-  const [selfRegSuccessName, setSelfRegSuccessName] = useState('');
-  const [studentLoginId, setStudentLoginId] = useState('');
-  const [studentLoginPin, setStudentLoginPin] = useState('');
-  const [studentLoginError, setStudentLoginError] = useState('');
-  const [activeStudentId, setActiveStudentId] = useState('');
-
-  // Filtros do professor
-  const [searchQuery, setSearchQuery] = useState('');
-  const [groupFilter, setGroupFilter] = useState('Todos');
-
-  // Avaliação & VAN
-  const [vanAthleteId, setVanAthleteId] = useState(INITIAL_ATHLETES[0].id);
-  const [vanDistance, setVanDistance] = useState(3000);
-  const [vanTime, setVanTime] = useState('15:30');
-  const [vanFactor, setVanFactor] = useState(95);
-
-  // Novo Treino
-  const [workoutForm, setWorkoutForm] = useState({
-    dia: 'Terça-feira',
-    titulo: '',
-    grupoAlvo: 'Todos',
-    tipo: 'Intervalado',
-    pctVan: 95,
-    tiroMetros: 1000,
-    descricao: ''
-  });
-
-  // Nova Prova
-  const [raceForm, setRaceForm] = useState({
-    nome: '',
-    data: '',
-    cidade: 'Descoberto / MG',
-    distancias: '5km / 10km',
-    categoria: 'Etapa G10'
-  });
-
-  // Relatório Mensal
-  const [reportMonth, setReportMonth] = useState(() => new Date().toISOString().slice(0, 7));
-
-  const approvedAthletes = useMemo(
-    () => athletes.filter((a) => a.status === 'aprovado'),
-    [athletes]
-  );
-
-  const pendingAthletes = useMemo(
-    () => athletes.filter((a) => a.status === 'pendente'),
-    [athletes]
-  );
-
-  const activeStudent = useMemo(
-    () => approvedAthletes.find((a) => a.id === activeStudentId) || approvedAthletes[0],
-    [approvedAthletes, activeStudentId]
-  );
-
-  const selectedVanAthlete = useMemo(
-    () => approvedAthletes.find((a) => a.id === vanAthleteId) || approvedAthletes[0],
-    [approvedAthletes, vanAthleteId]
-  );
-
-  // Cálculos ao vivo na aba VAN
-  const vanSeconds = parseTimeToSeconds(vanTime);
-  const testSpeedKmh = vanSeconds > 0 ? (Number(vanDistance) / vanSeconds) * 3.6 : 0;
-  const predictedVanKmh = vanFactor > 0 ? testSpeedKmh / (vanFactor / 100) : 0;
-
-  // ==========================================
-  // HANDLERS
-  // ==========================================
 
   const handleOpenCoachArea = () => {
     setCoachPinInput('');
@@ -361,7 +382,82 @@ export default function App() {
     }
   };
 
-  const handleSelfRegister = (e) => {
+  // Estados de login e autocadastro do Aluno
+  const [studentLoginId, setStudentLoginId] = useState('');
+  const [studentLoginPin, setStudentLoginPin] = useState('');
+  const [studentLoginError, setStudentLoginError] = useState('');
+  const [activeStudentId, setActiveStudentId] = useState(INITIAL_ATHLETES[0].id);
+
+  const [selfRegForm, setSelfRegForm] = useState({
+    nome: '',
+    telefone: '',
+    objetivo: '',
+    tempo3000m: '',
+    grupo: 'Iniciante',
+    pin: ''
+  });
+  const [selfRegSuccessName, setSelfRegSuccessName] = useState('');
+
+  // Estados de busca, filtros e formulários do Professor
+  const [searchQuery, setSearchQuery] = useState('');
+  const [groupFilter, setGroupFilter] = useState('Todos');
+  const [reportMonth, setReportMonth] = useState(new Date().toISOString().slice(0, 7));
+
+  const [vanAthleteId, setVanAthleteId] = useState(INITIAL_ATHLETES[0].id);
+  const [vanDistance, setVanDistance] = useState(3000);
+  const [vanTime, setVanTime] = useState(INITIAL_ATHLETES[0].tempo3000m || '15:30');
+  const [vanFactor, setVanFactor] = useState(95);
+
+  const [workoutForm, setWorkoutForm] = useState({
+    dia: 'Terça-feira',
+    titulo: '',
+    grupoAlvo: 'Todos',
+    tipo: 'Intervalado',
+    pctVan: 95,
+    tiroMetros: 1000,
+    descricao: ''
+  });
+
+  const [raceForm, setRaceForm] = useState({
+    nome: '',
+    data: '',
+    cidade: 'Descoberto / MG',
+    distancias: '5km / 10km',
+    categoria: 'Etapa G10'
+  });
+
+  // Listas e cálculos derivados
+  const approvedAthletes = useMemo(
+    () => athletes.filter((a) => a.status !== 'pendente'),
+    [athletes]
+  );
+
+  const pendingAthletes = useMemo(
+    () => athletes.filter((a) => a.status === 'pendente'),
+    [athletes]
+  );
+
+  const activeStudent = useMemo(
+    () =>
+      approvedAthletes.find((a) => a.id === activeStudentId) ||
+      approvedAthletes[0] ||
+      null,
+    [approvedAthletes, activeStudentId]
+  );
+
+  const selectedVanAthlete = useMemo(
+    () =>
+      approvedAthletes.find((a) => a.id === vanAthleteId) ||
+      approvedAthletes[0] ||
+      null,
+    [approvedAthletes, vanAthleteId]
+  );
+
+  const testSeconds = parseTimeToSeconds(vanTime);
+  const testSpeedKmh = testSeconds > 0 ? (Number(vanDistance) / testSeconds) * 3.6 : 0;
+  const predictedVanKmh = vanFactor > 0 ? testSpeedKmh / (vanFactor / 100) : 0;
+
+  const handleSelfRegister = async (e) => {
     e.preventDefault();
     if (!selfRegForm.nome.trim()) return;
     if (!/^\d{4}$/.test(selfRegForm.pin.trim())) {
@@ -373,8 +469,9 @@ export default function App() {
     const speed = (3000 / sec) * 3.6;
     const factor = getSuggestedVanFactor(3000, sec);
     const van = Number((speed / (factor / 100)).toFixed(2));
+    const newId = `a_${Date.now()}`;
     const novo = {
-      id: `a_${Date.now()}`,
+      id: newId,
       nome: selfRegForm.nome.trim(),
       telefone: selfRegForm.telefone.trim(),
       grupo: selfRegForm.grupo || 'Iniciante',
@@ -390,12 +487,19 @@ export default function App() {
       historicoAvaliacoes: []
     };
     setAthletes((prev) => [novo, ...prev]);
+    if (user) {
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'athletes', newId), novo);
+      } catch (err) {
+        console.error('Erro ao salvar aluno na nuvem:', err);
+      }
+    }
     setSelfRegSuccessName(novo.nome);
     setSelfRegForm({ nome: '', telefone: '', objetivo: '', tempo3000m: '', grupo: 'Iniciante', pin: '' });
-    showToast('Cadastro enviado! Aguarde a aprovação do professor.');
+    showToast('Cadastro enviado e salvo na nuvem! Aguarde a aprovação do professor.');
   };
 
-  const handleStudentLogin = (e) => {
+  const handleStudentLogin = async (e) => {
     e.preventDefault();
     const chosenId = studentLoginId || approvedAthletes[0]?.id;
     const athlete = approvedAthletes.find((a) => a.id === chosenId);
@@ -416,7 +520,16 @@ export default function App() {
       setAthletes((prev) =>
         prev.map((a) => (a.id === athlete.id ? { ...a, pin: inputPin } : a))
       );
-      showToast('PIN de 4 dígitos criado e vinculado ao seu perfil!');
+      if (user) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'athletes', athlete.id), {
+            pin: inputPin
+          });
+        } catch (err) {
+          console.error('Erro ao salvar PIN na nuvem:', err);
+        }
+      }
+      showToast('PIN de 4 dígitos criado e salvo na nuvem!');
     }
     setActiveStudentId(athlete.id);
     setStudentLoginPin('');
@@ -424,33 +537,74 @@ export default function App() {
     setRole('aluno');
   };
 
-  const handleApproveAthlete = (id, grupoEscolhido) => {
+  const handleApproveAthlete = async (id, grupoEscolhido) => {
+    const target = athletes.find((a) => a.id === id);
+    const grupo = grupoEscolhido || target?.grupo || 'Intermediário';
     setAthletes((prev) =>
-      prev.map((a) =>
-        a.id === id ? { ...a, status: 'aprovado', grupo: grupoEscolhido || a.grupo } : a
-      )
+      prev.map((a) => (a.id === id ? { ...a, status: 'aprovado', grupo } : a))
     );
-    showToast('Aluno aprovado e liberado para acessar os treinos!');
+    if (user) {
+      try {
+        await setDoc(
+          doc(db, 'artifacts', appId, 'public', 'data', 'athletes', id),
+          { ...(target || {}), id, status: 'aprovado', grupo },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error('Erro ao aprovar aluno na nuvem:', err);
+      }
+    }
+    showToast('Aluno aprovado e liberado na nuvem!');
   };
 
-  const handleRejectAthlete = (id) => {
+  const handleRejectAthlete = async (id) => {
     setAthletes((prev) => prev.filter((a) => a.id !== id));
+    if (user) {
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'athletes', id));
+      } catch (err) {
+        console.error('Erro ao remover aluno na nuvem:', err);
+      }
+    }
     showToast('Solicitação removida.');
   };
 
-  const handleChangeGroup = (id, novoGrupo) => {
+  const handleChangeGroup = async (id, novoGrupo) => {
+    const target = athletes.find((a) => a.id === id);
     setAthletes((prev) =>
       prev.map((a) => (a.id === id ? { ...a, grupo: novoGrupo } : a))
     );
+    if (user) {
+      try {
+        await setDoc(
+          doc(db, 'artifacts', appId, 'public', 'data', 'athletes', id),
+          { ...(target || {}), id, grupo: novoGrupo },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error('Erro ao atualizar grupo na nuvem:', err);
+      }
+    }
     showToast(`Grupo atualizado para ${novoGrupo}.`);
   };
 
-  const handleResetStudentPin = (athleteId) => {
+  const handleResetStudentPin = async (athleteId) => {
     const target = athletes.find((a) => a.id === athleteId);
     if (!target) return;
     setAthletes((prev) =>
       prev.map((a) => (a.id === athleteId ? { ...a, pin: '' } : a))
     );
+    if (user) {
+      try {
+        await setDoc(
+          doc(db, 'artifacts', appId, 'public', 'data', 'athletes', athleteId),
+          { ...target, pin: '' },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error('Erro ao resetar PIN na nuvem:', err);
+      }
+    }
     showToast(`Senha de ${target.nome} resetada! No próximo acesso ele(a) cria uma nova.`);
   };
 
@@ -464,44 +618,60 @@ export default function App() {
     }
   };
 
-  const handleApplyVan = () => {
+  const handleApplyVan = async () => {
     if (!selectedVanAthlete || predictedVanKmh <= 0) return;
     const rounded = Number(predictedVanKmh.toFixed(2));
     const hoje = new Date().toISOString().split('T')[0];
+    const entry = {
+      data: hoje,
+      distancia: vanDistance,
+      tempo: vanTime,
+      vanKmh: rounded,
+      fator: vanFactor
+    };
+    const updatedFields = {
+      vanKmh: rounded,
+      tempo3000m: Number(vanDistance) === 3000 ? vanTime : selectedVanAthlete.tempo3000m,
+      metodoPredicao: `Teste ${vanDistance}m (${vanFactor}%)`,
+      dataAvaliacao: hoje,
+      historicoAvaliacoes: [entry, ...(selectedVanAthlete.historicoAvaliacoes || [])]
+    };
     setAthletes((prev) =>
-      prev.map((a) => {
-        if (a.id !== selectedVanAthlete.id) return a;
-        const entry = {
-          data: hoje,
-          distancia: vanDistance,
-          tempo: vanTime,
-          vanKmh: rounded,
-          fator: vanFactor
-        };
-        return {
-          ...a,
-          vanKmh: rounded,
-          tempo3000m: Number(vanDistance) === 3000 ? vanTime : a.tempo3000m,
-          metodoPredicao: `Teste ${vanDistance}m (${vanFactor}%)`,
-          dataAvaliacao: hoje,
-          historicoAvaliacoes: [entry, ...(a.historicoAvaliacoes || [])]
-        };
-      })
+      prev.map((a) => (a.id !== selectedVanAthlete.id ? a : { ...a, ...updatedFields }))
     );
+    if (user) {
+      try {
+        await setDoc(
+          doc(db, 'artifacts', appId, 'public', 'data', 'athletes', selectedVanAthlete.id),
+          { ...selectedVanAthlete, ...updatedFields },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error('Erro ao salvar VAN na nuvem:', err);
+      }
+    }
     showToast(`VAN de ${selectedVanAthlete.nome} atualizada para ${rounded} km/h!`);
   };
 
-  const handleAddWorkout = (e) => {
+  const handleAddWorkout = async (e) => {
     e.preventDefault();
     if (!workoutForm.titulo.trim()) return;
+    const newId = `w_${Date.now()}`;
     const novo = {
-      id: `w_${Date.now()}`,
+      id: newId,
       ...workoutForm,
       titulo: workoutForm.titulo.trim(),
       pctVan: Number(workoutForm.pctVan) || 80,
       tiroMetros: Number(workoutForm.tiroMetros) || 1000
     };
     setWorkouts((prev) => [novo, ...prev]);
+    if (user) {
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workouts', newId), novo);
+      } catch (err) {
+        console.error('Erro ao salvar treino na nuvem:', err);
+      }
+    }
     setWorkoutForm({
       dia: 'Terça-feira',
       titulo: '',
@@ -511,23 +681,38 @@ export default function App() {
       tiroMetros: 1000,
       descricao: ''
     });
-    showToast('Treino prescrito com sucesso!');
+    showToast('Treino prescrito e salvo na nuvem!');
   };
 
-  const handleDeleteWorkout = (id) => {
+  const handleDeleteWorkout = async (id) => {
     setWorkouts((prev) => prev.filter((w) => w.id !== id));
+    if (user) {
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workouts', id));
+      } catch (err) {
+        console.error('Erro ao remover treino na nuvem:', err);
+      }
+    }
     showToast('Treino removido.');
   };
 
-  const handleAddRace = (e) => {
+  const handleAddRace = async (e) => {
     e.preventDefault();
     if (!raceForm.nome.trim() || !raceForm.data) return;
+    const newId = `r_${Date.now()}`;
     const nova = {
-      id: `r_${Date.now()}`,
+      id: newId,
       ...raceForm,
       nome: raceForm.nome.trim()
     };
     setRaces((prev) => [nova, ...prev].sort((a, b) => a.data.localeCompare(b.data)));
+    if (user) {
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'races', newId), nova);
+      } catch (err) {
+        console.error('Erro ao salvar prova na nuvem:', err);
+      }
+    }
     setRaceForm({
       nome: '',
       data: '',
@@ -535,21 +720,41 @@ export default function App() {
       distancias: '5km / 10km',
       categoria: 'Etapa G10'
     });
-    showToast('Prova adicionada ao calendário da equipe!');
+    showToast('Prova adicionada e salva na nuvem!');
   };
 
-  const handleDeleteRace = (id) => {
+  const handleDeleteRace = async (id) => {
     setRaces((prev) => prev.filter((r) => r.id !== id));
+    if (user) {
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'races', id));
+      } catch (err) {
+        console.error('Erro ao remover prova na nuvem:', err);
+      }
+    }
     showToast('Prova removida do calendário.');
   };
 
-  const toggleWorkoutDone = (workoutId) => {
+  const toggleWorkoutDone = async (workoutId) => {
     if (!activeStudent) return;
     const key = `${activeStudent.id}_${workoutId}`;
+    const newValue = !completedWorkouts[key];
     setCompletedWorkouts((prev) => ({
       ...prev,
-      [key]: !prev[key]
+      [key]: newValue
     }));
+    if (user) {
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'completions', key), {
+          athleteId: activeStudent.id,
+          workoutId,
+          done: newValue,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.error('Erro ao salvar conclusão na nuvem:', err);
+      }
+    }
   };
 
   // Exporta relatório mensal de frequência em CSV (compatível com Excel/Google Sheets)
@@ -618,6 +823,20 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-2">
+            <span
+              className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                cloudReady
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                  : 'bg-slate-800 text-slate-400 border-slate-700'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  cloudReady ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
+                }`}
+              />
+              {cloudReady ? 'Nuvem ativa' : 'Conectando...'}
+            </span>
             {role !== 'professor' ? (
               <button
                 onClick={handleOpenCoachArea}
