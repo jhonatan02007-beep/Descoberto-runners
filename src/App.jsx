@@ -62,6 +62,8 @@ const appId = typeof __app_id !== 'undefined' ? __app_id : 'descoberto-runners';
 // Nunca deixar a senha hardcoded em texto puro no código-fonte.
 const ENV_COACH_PIN = String(import.meta.env.VITE_COACH_PIN || '').trim();
 
+const STUDENT_SESSION_KEY = 'dr_active_student_id';
+
 const WEEK_DAY_ORDER = {
   'Segunda-feira': 1,
   'Terça-feira': 2,
@@ -124,6 +126,41 @@ const getWeeksInMonth = (monthKey) => {
   return Math.max(4, Math.ceil(daysInMonth / 7));
 };
 
+const readStoredStudentId = () => {
+  try {
+    return (
+      window.localStorage.getItem(STUDENT_SESSION_KEY) ||
+      window.sessionStorage.getItem(STUDENT_SESSION_KEY) ||
+      null
+    );
+  } catch {
+    return null;
+  }
+};
+
+const writeStoredStudentId = (studentId) => {
+  try {
+    if (studentId) {
+      window.localStorage.setItem(STUDENT_SESSION_KEY, studentId);
+      window.sessionStorage.setItem(STUDENT_SESSION_KEY, studentId);
+    } else {
+      window.localStorage.removeItem(STUDENT_SESSION_KEY);
+      window.sessionStorage.removeItem(STUDENT_SESSION_KEY);
+    }
+  } catch {}
+};
+
+const emptyWorkoutForm = () => ({
+  dia: 'Terça-feira',
+  titulo: '',
+  grupoAlvo: 'Todos',
+  tipo: 'Intervalado',
+  pctVan: 95,
+  distanciaKm: '',
+  tiroMetros: 1000,
+  descricao: ''
+});
+
 export default function App() {
   // Nuvem / Autenticação
   const [user, setUser] = useState(null);
@@ -137,21 +174,8 @@ export default function App() {
   const [completedWorkouts, setCompletedWorkouts] = useState({});
 
   // Navegação e sessão (restaura aluno logado ao recarregar)
-  const [view, setView] = useState(() => {
-    try {
-      const savedId = window.sessionStorage.getItem('dr_active_student_id');
-      return savedId ? 'student' : 'home';
-    } catch {
-      return 'home';
-    }
-  });
-  const [activeStudentId, setActiveStudentId] = useState(() => {
-    try {
-      return window.sessionStorage.getItem('dr_active_student_id') || null;
-    } catch {
-      return null;
-    }
-  });
+  const [activeStudentId, setActiveStudentId] = useState(() => readStoredStudentId());
+  const [view, setView] = useState(() => (readStoredStudentId() ? 'student' : 'home'));
   const [studentTab, setStudentTab] = useState('workouts'); // 'workouts' | 'zones' | 'calendar'
   const [coachTab, setCoachTab] = useState('athletes'); // 'athletes' | 'van' | 'workouts' | 'races' | 'reports'
 
@@ -185,15 +209,7 @@ export default function App() {
 
   // Formulário de Treino (Criar / Editar)
   const [editingWorkoutId, setEditingWorkoutId] = useState(null);
-  const [workoutForm, setWorkoutForm] = useState({
-    dia: 'Terça-feira',
-    titulo: '',
-    grupoAlvo: 'Todos',
-    tipo: 'Intervalado',
-    pctVan: 95,
-    tiroMetros: 1000,
-    descricao: ''
-  });
+  const [workoutForm, setWorkoutForm] = useState(emptyWorkoutForm);
 
   // Formulário de Provas & G10 (Criar / Editar)
   const [editingRaceId, setEditingRaceId] = useState(null);
@@ -332,6 +348,17 @@ export default function App() {
     [approvedAthletes, activeStudentId]
   );
 
+  // Se o aluno salvo não existir mais após carregar a nuvem, limpa a sessão
+  useEffect(() => {
+    if (loadingData || !activeStudentId) return;
+    const exists = approvedAthletes.some((a) => a.id === activeStudentId);
+    if (!exists) {
+      writeStoredStudentId(null);
+      setActiveStudentId(null);
+      if (view === 'student') setView('home');
+    }
+  }, [loadingData, activeStudentId, approvedAthletes, view]);
+
   const selectedVanAthlete = useMemo(
     () => approvedAthletes.find((a) => a.id === vanAthleteId) || approvedAthletes[0] || null,
     [approvedAthletes, vanAthleteId]
@@ -437,14 +464,18 @@ export default function App() {
       showToast('Senha de 4 dígitos incorreta.');
       return;
     }
-    try {
-      window.sessionStorage.setItem('dr_active_student_id', athlete.id);
-    } catch {}
+    writeStoredStudentId(athlete.id);
     setActiveStudentId(athlete.id);
     setLoginPin('');
     setStudentTab('workouts');
     setView('student');
     showToast(`Bons treinos, ${athlete.nome.split(' ')[0]}!`);
+  };
+
+  const handleLogout = () => {
+    writeStoredStudentId(null);
+    setActiveStudentId(null);
+    setView('home');
   };
 
   const handleChangeOwnPin = async (e) => {
@@ -601,12 +632,20 @@ export default function App() {
     if (!workoutForm.titulo.trim() || !user) return;
     const isEditing = !!editingWorkoutId;
     const targetId = editingWorkoutId || `w_${Date.now()}`;
+    const parsedDist =
+      workoutForm.distanciaKm === '' || workoutForm.distanciaKm === null
+        ? null
+        : Number(workoutForm.distanciaKm);
     const payload = {
       id: targetId,
-      ...workoutForm,
+      dia: workoutForm.dia,
+      grupoAlvo: workoutForm.grupoAlvo,
+      tipo: workoutForm.tipo,
       titulo: workoutForm.titulo.trim(),
       pctVan: Number(workoutForm.pctVan) || 80,
-      tiroMetros: Number(workoutForm.tiroMetros) || 1000
+      distanciaKm: parsedDist && !Number.isNaN(parsedDist) ? parsedDist : null,
+      tiroMetros: Number(workoutForm.tiroMetros) || 1000,
+      descricao: workoutForm.descricao
     };
     try {
       await setDoc(
@@ -614,15 +653,7 @@ export default function App() {
         payload
       );
       setEditingWorkoutId(null);
-      setWorkoutForm({
-        dia: 'Terça-feira',
-        titulo: '',
-        grupoAlvo: 'Todos',
-        tipo: 'Intervalado',
-        pctVan: 95,
-        tiroMetros: 1000,
-        descricao: ''
-      });
+      setWorkoutForm(emptyWorkoutForm());
       showToast(isEditing ? 'Treino atualizado na nuvem!' : 'Treino prescrito e salvo na nuvem!');
     } catch (err) {
       console.error('Erro ao salvar treino na nuvem:', err);
@@ -638,6 +669,7 @@ export default function App() {
       grupoAlvo: w.grupoAlvo || 'Todos',
       tipo: w.tipo || 'Intervalado',
       pctVan: w.pctVan ?? 95,
+      distanciaKm: w.distanciaKm ?? '',
       tiroMetros: w.tiroMetros ?? 1000,
       descricao: w.descricao || ''
     });
@@ -650,15 +682,7 @@ export default function App() {
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workouts', id));
       if (editingWorkoutId === id) {
         setEditingWorkoutId(null);
-        setWorkoutForm({
-          dia: 'Terça-feira',
-          titulo: '',
-          grupoAlvo: 'Todos',
-          tipo: 'Intervalado',
-          pctVan: 95,
-          tiroMetros: 1000,
-          descricao: ''
-        });
+        setWorkoutForm(emptyWorkoutForm());
       }
       showToast('Treino removido.');
     } catch (err) {
@@ -867,13 +891,7 @@ export default function App() {
               </button>
             ) : (
               <button
-                onClick={() => {
-                  try {
-                    window.sessionStorage.removeItem('dr_active_student_id');
-                  } catch {}
-                  setView('home');
-                  setActiveStudentId(null);
-                }}
+                onClick={handleLogout}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-slate-700"
               >
                 <LogOut className="w-3.5 h-3.5 text-orange-400" />
@@ -1323,6 +1341,11 @@ export default function App() {
                             <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">
                               {w.tipo}
                             </span>
+                            {w.distanciaKm ? (
+                              <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">
+                                {w.distanciaKm} km
+                              </span>
+                            ) : null}
                           </div>
                           <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
                           <p className="text-xs text-slate-600">{w.descricao}</p>
@@ -1684,15 +1707,7 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           setEditingWorkoutId(null);
-                          setWorkoutForm({
-                            dia: 'Terça-feira',
-                            titulo: '',
-                            grupoAlvo: 'Todos',
-                            tipo: 'Intervalado',
-                            pctVan: 95,
-                            tiroMetros: 1000,
-                            descricao: ''
-                          });
+                          setWorkoutForm(emptyWorkoutForm());
                         }}
                         className="text-xs font-bold text-slate-500 hover:text-slate-800"
                       >
@@ -1739,7 +1754,7 @@ export default function App() {
                       <option>Regenerativo</option>
                     </select>
                   </div>
-                  <div className="grid sm:grid-cols-3 gap-3">
+                  <div className="grid sm:grid-cols-4 gap-3">
                     <input
                       type="text"
                       required
@@ -1749,6 +1764,17 @@ export default function App() {
                       }
                       placeholder="Título do treino"
                       className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={workoutForm.distanciaKm}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, distanciaKm: e.target.value })
+                      }
+                      placeholder="Distância (km)"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
                     />
                     <input
                       type="number"
@@ -1775,246 +1801,3 @@ export default function App() {
                     type="submit"
                     className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black"
                   >
-                    {editingWorkoutId ? 'Salvar Alterações' : 'Publicar Treino'}
-                  </button>
-                </form>
-
-                <div className="space-y-2">
-                  {workouts.map((w) => (
-                    <div
-                      key={w.id}
-                      className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <span className="text-[11px] font-black uppercase text-orange-600">
-                          {w.dia} • {w.grupoAlvo} • {w.tipo} ({w.pctVan}% VAN)
-                        </span>
-                        <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
-                        <p className="text-xs text-slate-500">{w.descricao}</p>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          onClick={() => handleEditWorkout(w)}
-                          title="Editar treino"
-                          className="p-2 text-slate-400 hover:text-orange-600"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() =>
-                            setConfirmModal({
-                              title: 'Excluir Treino',
-                              message: `Deseja excluir o treino "${w.titulo}"?`,
-                              onConfirm: () => handleDeleteWorkout(w.id)
-                            })
-                          }
-                          title="Excluir treino"
-                          className="p-2 text-slate-400 hover:text-rose-600"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ABA: PROVAS & G10 */}
-            {coachTab === 'races' && (
-              <div className="space-y-5">
-                <form
-                  onSubmit={handleAddRace}
-                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                      <Trophy className="w-4 h-4 text-orange-500" />
-                      {editingRaceId ? 'Editar Prova' : 'Adicionar Prova / Etapa G10'}
-                    </h3>
-                    {editingRaceId && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingRaceId(null);
-                          setRaceForm({
-                            nome: '',
-                            data: '',
-                            cidade: 'Descoberto / MG',
-                            distancias: '5km / 10km',
-                            categoria: 'Etapa G10'
-                          });
-                        }}
-                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
-                      >
-                        Cancelar edição
-                      </button>
-                    )}
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      required
-                      value={raceForm.nome}
-                      onChange={(e) => setRaceForm({ ...raceForm, nome: e.target.value })}
-                      placeholder="Nome da prova"
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    />
-                    <input
-                      type="date"
-                      required
-                      value={raceForm.data}
-                      onChange={(e) => setRaceForm({ ...raceForm, data: e.target.value })}
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    />
-                  </div>
-                  <div className="grid sm:grid-cols-3 gap-3">
-                    <input
-                      type="text"
-                      value={raceForm.cidade}
-                      onChange={(e) => setRaceForm({ ...raceForm, cidade: e.target.value })}
-                      placeholder="Cidade / UF"
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    />
-                    <input
-                      type="text"
-                      value={raceForm.distancias}
-                      onChange={(e) =>
-                        setRaceForm({ ...raceForm, distancias: e.target.value })
-                      }
-                      placeholder="Distâncias (ex.: 5km / 10km)"
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    />
-                    <select
-                      value={raceForm.categoria}
-                      onChange={(e) =>
-                        setRaceForm({ ...raceForm, categoria: e.target.value })
-                      }
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
-                    >
-                      <option>Etapa G10</option>
-                      <option>Circuito Regional</option>
-                      <option>Longão / Desafio</option>
-                    </select>
-                  </div>
-                  <button
-                    type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black"
-                  >
-                    {editingRaceId ? 'Salvar Alterações' : 'Adicionar ao Calendário'}
-                  </button>
-                </form>
-
-                <div className="space-y-2">
-                  {races.map((r) => (
-                    <div
-                      key={r.id}
-                      className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <span className="text-[11px] font-black uppercase text-orange-600">
-                          {r.categoria} • {r.data}
-                        </span>
-                        <h4 className="text-sm font-black text-slate-900">{r.nome}</h4>
-                        <p className="text-xs text-slate-500">
-                          {r.cidade} • {r.distancias}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          onClick={() => handleEditRace(r)}
-                          title="Editar prova"
-                          className="p-2 text-slate-400 hover:text-orange-600"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() =>
-                            setConfirmModal({
-                              title: 'Excluir Prova',
-                              message: `Deseja remover "${r.nome}" do calendário?`,
-                              onConfirm: () => handleDeleteRace(r.id)
-                            })
-                          }
-                          title="Excluir prova"
-                          className="p-2 text-slate-400 hover:text-rose-600"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ABA: RELATÓRIOS & FREQUÊNCIA */}
-            {coachTab === 'reports' && (
-              <div className="space-y-4">
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <label className="text-xs font-black text-slate-700">
-                      Mês de referência:
-                    </label>
-                    <input
-                      type="month"
-                      value={reportMonth}
-                      onChange={(e) => setReportMonth(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold"
-                    />
-                    <span className="text-[11px] text-slate-500 font-bold">
-                      ({weeksInReportMonth} semanas)
-                    </span>
-                  </div>
-                  <button
-                    onClick={handleExportCsv}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black"
-                  >
-                    <Download className="w-4 h-4" /> Exportar CSV (Excel)
-                  </button>
-                </div>
-
-                <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-sm">
-                  <table className="w-full text-left text-xs min-w-[520px]">
-                    <thead className="bg-slate-100 text-slate-600 uppercase font-black">
-                      <tr>
-                        <th className="p-3">Aluno</th>
-                        <th className="p-3">Grupo</th>
-                        <th className="p-3">Execução</th>
-                        <th className="p-3">Adesão</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {reportRows.map((row) => (
-                        <tr key={row.athlete.id}>
-                          <td className="p-3 font-black text-slate-900">{row.athlete.nome}</td>
-                          <td className="p-3 text-slate-600">{row.athlete.grupo}</td>
-                          <td className="p-3 font-bold">
-                            {row.done} / {row.available} treinos
-                          </td>
-                          <td className="p-3 w-48">
-                            <div className="flex items-center gap-2">
-                              <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-orange-500 rounded-full"
-                                  style={{ width: `${row.pct}%` }}
-                                />
-                              </div>
-                              <span className="font-black text-slate-700 w-9 text-right">
-                                {row.pct}%
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </main>
-    </div>
-  );
-}
