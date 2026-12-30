@@ -1801,3 +1801,7 @@ export default function App() {
                     type="submit"
                     className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black"
                   >
+  </main>
+    </div>
+  );
+}
