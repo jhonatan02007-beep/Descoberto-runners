@@ -207,7 +207,7 @@ export default function App() {
 
   // Relatório mensal
   const [reportMonth, setReportMonth] = useState(() => getCurrentMonthKey());
-
+  const [resultado, setResultado] = useState(null);
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3200);
@@ -736,7 +736,7 @@ export default function App() {
   // ============================================================
   // HANDLER: CONCLUIR TREINO DA SEMANA (ALUNO)
   // ============================================================
-  const toggleWorkoutDone = async (workoutId) => {
+  const toggleWorkoutDone = async (workoutId, extra = {}) => {
     if (!activeStudent || !user) return;
     const weekKey = getWeekKey();
     const key = `${activeStudent.id}_${workoutId}_${weekKey}`;
@@ -757,7 +757,8 @@ export default function App() {
         workoutId,
         weekKey,
         month: getCurrentMonthKey(),
-        completedAt: getLocalDateKey()
+        completedAt: getLocalDateKey(),
+        ...extra
       };
       try {
         await setDoc(
@@ -765,13 +766,27 @@ export default function App() {
           record
         );
         showToast('Treino da semana concluído e salvo na nuvem!');
+         return true;
       } catch (err) {
         console.error('Erro ao salvar conclusão:', err);
         showToast('Erro ao salvar conclusão na nuvem.');
       }
     }
   };
-
+  const salvarResultado = async (e) => {
+    e.preventDefault();
+    const km = Number(resultado.km.replace(',', '.'));
+    const segundos = parseTimeToSeconds(resultado.tempo);
+    if (!(km > 0) || !segundos) {
+      showToast('Confira a distância e o tempo.');
+      return;
+    }
+    const ok = await toggleWorkoutDone(resultado.workoutId, {
+      km,
+      tempo: resultado.tempo.trim()
+    });
+    if (ok) setResultado(null);
+  };
   // ============================================================
   // RELATÓRIO MENSAL & EXPORTAÇÃO CSV (SEMANAS DO MÊS)
   // ============================================================
@@ -1089,6 +1104,40 @@ export default function App() {
         </div>
       )}
 
+      {resultado && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <form onSubmit={salvarResultado} className="bg-white w-full max-w-sm rounded-2xl p-6 space-y-3">
+            <h3 className="font-black">Como foi o treino?</h3>
+            <label className="block text-sm font-bold">
+              Distância (km)
+              <input
+                required
+                inputMode="decimal"
+                placeholder="8,5"
+                value={resultado.km}
+                onChange={(e) => setResultado({ ...resultado, km: e.target.value })}
+                className="w-full px-3 py-3 rounded-xl border border-slate-300"
+              />
+            </label>
+            <label className="block text-sm font-bold">
+              Tempo (mm:ss ou h:mm:ss)
+              <input
+                required
+                placeholder="42:30"
+                value={resultado.tempo}
+                onChange={(e) => setResultado({ ...resultado, tempo: e.target.value })}
+                className="w-full px-3 py-3 rounded-xl border border-slate-300"
+              />
+            </label>
+            <button className="w-full py-3 rounded-xl bg-orange-500 text-white font-black">
+              Salvar
+            </button>
+            <button type="button" onClick={() => setResultado(null)} className="w-full text-sm underline">
+              Cancelar
+            </button>
+          </form>
+        </div>
+      )}
       {/* CONTEÚDO PRINCIPAL */}
       <main className="max-w-5xl mx-auto px-4 py-6">
         {loadingData && (
@@ -1331,7 +1380,11 @@ export default function App() {
                           </p>
                         </div>
                         <button
-                          onClick={() => toggleWorkoutDone(w.id)}
+                          onClick={() =>
+                            activeStudent.grupo === 'Performance' && !isDone
+                              ? setResultado({ workoutId: w.id, km: '', tempo: '' })
+                              : toggleWorkoutDone(w.id)
+                          }
                           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black transition ${
                             isDone
                               ? 'bg-emerald-600 text-white hover:bg-emerald-700'
@@ -1962,6 +2015,21 @@ export default function App() {
             {/* ABA: RELATÓRIOS & FREQUÊNCIA */}
             {coachTab === 'reports' && (
               <div className="space-y-4">
+                                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-xs space-y-2">
+                  <h3 className="font-black">Resultados do grupo Performance</h3>
+                  {Object.entries(completedWorkouts)
+                    .filter(([, r]) => r.km && r.month === reportMonth)
+                    .sort(([, a], [, b]) => b.completedAt.localeCompare(a.completedAt))
+                    .map(([id, r]) => (
+                      <p key={id}>
+                        {r.completedAt.split('-').reverse().join('/')} •{' '}
+                        <strong>{athletes.find((a) => a.id === r.athleteId)?.nome}</strong> •{' '}
+                        {workouts.find((w) => w.id === r.workoutId)?.titulo || 'Treino removido'} •{' '}
+                        {r.km} km em {r.tempo} (
+                        {formatPace((r.km * 3600) / parseTimeToSeconds(r.tempo))}/km)
+                      </p>
+                    ))}
+                </div>
                 <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <label className="text-xs font-black text-slate-700">
