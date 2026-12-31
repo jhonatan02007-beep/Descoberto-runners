@@ -1815,40 +1815,49 @@ export default function App() {
                       <option>Regenerativo</option>
                     </select>
                   </div>
-                  <div className="grid sm:grid-cols-3 gap-3">
-                    <input
-                      type="text"
-                      required
-                      value={workoutForm.titulo}
-                      onChange={(e) =>
-                        setWorkoutForm({ ...workoutForm, titulo: e.target.value })
-                      }
-                      placeholder="Título do treino"
-                      className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    />
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      value={workoutForm.distanciaKm || ''}
-                      onChange={(e) =>
-                        setWorkoutForm({ ...workoutForm, distanciaKm: e.target.value })
-                      }
-                      placeholder="Distância (km)"
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    />
-                    <input
-                      type="number"
-                      min="50"
-                      max="120"
-                      value={workoutForm.pctVan}
-                      onChange={(e) =>
-                        setWorkoutForm({ ...workoutForm, pctVan: e.target.value })
-                      }
-                      placeholder="% da VAN"
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    />
-                  </div>
+            <div className="grid sm:grid-cols-4 gap-3 items-end">
+  <label className="sm:col-span-2 block text-xs font-bold text-slate-600">
+    Título do treino
+    <input
+      type="text"
+      required
+      value={workoutForm.titulo}
+      onChange={(e) =>
+        setWorkoutForm({ ...workoutForm, titulo: e.target.value })
+      }
+      placeholder="Ex.: Tiros de 1000m"
+      className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-normal text-slate-900"
+    />
+  </label>
+  <label className="block text-xs font-bold text-slate-600">
+    Distância (km)
+    <input
+      type="number"
+      step="0.1"
+      min="0"
+      value={workoutForm.distanciaKm || ''}
+      onChange={(e) =>
+        setWorkoutForm({ ...workoutForm, distanciaKm: e.target.value })
+      }
+      placeholder="Ex.: 8"
+      className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-normal text-slate-900"
+    />
+  </label>
+  <label className="block text-xs font-bold text-slate-600">
+    % da VAN
+    <input
+      type="number"
+      min="50"
+      max="120"
+      value={workoutForm.pctVan}
+      onChange={(e) =>
+        setWorkoutForm({ ...workoutForm, pctVan: e.target.value })
+      }
+      placeholder="95"
+      className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-normal text-slate-900"
+    />
+  </label>
+</div>
                   {workoutForm.tipo === 'Intervalado' && (
                     <div className="grid grid-cols-2 gap-3">
                       <label className="text-xs font-bold">
