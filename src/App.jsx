@@ -1928,13 +1928,32 @@ export default function App() {
                       key={w.id}
                       className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3"
                     >
-                      <div>
-                        <span className="text-[11px] font-black uppercase text-orange-600">
-                          {w.dia} • {w.grupoAlvo} • {w.tipo} ({w.pctVan}% VAN)
-                        </span>
-                        <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
-                        <p className="text-xs text-slate-500">{w.descricao}</p>
-                      </div>
+                   <div>
+  <span className="text-[11px] font-black uppercase text-orange-600">
+    {w.dia} • {w.grupoAlvo} • {w.tipo} ({w.pctVan}% VAN)
+  </span>
+  <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
+  <div className="flex flex-wrap items-center gap-2 mt-1">
+    {w.distanciaKm && (
+      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+        {w.distanciaKm} km
+      </span>
+    )}
+    {w.tipo === 'Intervalado' && w.repeticoes && (
+      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
+        {w.repeticoes} x {w.tiroMetros}m
+      </span>
+    )}
+    {w.tipo === 'Fartlek' && w.pctFraco && (
+      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+        Fraco: {w.pctFraco}% VAN
+      </span>
+    )}
+  </div>
+  {w.descricao && (
+    <p className="text-xs text-slate-500 mt-1">{w.descricao}</p>
+  )}
+</div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => handleEditWorkout(w)}
