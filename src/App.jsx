@@ -1752,6 +1752,17 @@ export default function App() {
                     />
                     <input
                       type="number"
+                      step="0.1"
+                      min="0"
+                      value={workoutForm.distanciaKm || ''}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, distanciaKm: e.target.value })
+                      }
+                      placeholder="Distância (km)"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="number"
                       min="50"
                       max="120"
                       value={workoutForm.pctVan}
