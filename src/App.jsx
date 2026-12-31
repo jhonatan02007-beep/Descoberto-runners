@@ -960,7 +960,1213 @@ export default function App() {
       {/* MODAL DE CONFIRMAÇÃO DE EXCLUSÃO */}
       {confirmModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-sm rounded-2xl shadow-import React, { useEffect, useMemo, useState } from 'react';
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 space-y-4">
+            <h3 className="text-base font-black text-slate-900">{confirmModal.title}</h3>
+            <p className="text-xs text-slate-600">{confirmModal.message}</p>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setConfirmModal(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => {
+                  const fn = confirmModal.onConfirm;
+                  setConfirmModal(null);
+                  fn();
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black"
+              >
+                Confirmar Exclusão
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL TROCAR PIN (ALUNO) */}
+      {showPinModal && activeStudent && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-orange-500" /> Alterar meu PIN
+              </h3>
+              <button onClick={() => setShowPinModal(false)} className="text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleChangeOwnPin} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  PIN atual
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newPinForm.current}
+                  onChange={(e) =>
+                    setNewPinForm({
+                      ...newPinForm,
+                      current: e.target.value.replace(/\D/g, '')
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tracking-widest"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Novo PIN (4 dígitos)
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newPinForm.next}
+                  onChange={(e) =>
+                    setNewPinForm({
+                      ...newPinForm,
+                      next: e.target.value.replace(/\D/g, '')
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tracking-widest"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black"
+              >
+                Salvar Novo PIN
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL EDITAR ALUNO (PROFESSOR) */}
+      {editingAthlete && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900">Editar Aluno</h3>
+              <button onClick={() => setEditingAthlete(null)} className="text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEditedAthlete} className="space-y-3">
+              <input
+                type="text"
+                required
+                value={editingAthlete.nome}
+                onChange={(e) =>
+                  setEditingAthlete({ ...editingAthlete, nome: e.target.value })
+                }
+                placeholder="Nome"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              />
+              <input
+                type="tel"
+                value={editingAthlete.whatsapp || ''}
+                onChange={(e) =>
+                  setEditingAthlete({ ...editingAthlete, whatsapp: e.target.value })
+                }
+                placeholder="WhatsApp"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  value={editingAthlete.grupo}
+                  onChange={(e) =>
+                    setEditingAthlete({ ...editingAthlete, grupo: e.target.value })
+                  }
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                >
+                  <option>Performance</option>
+                  <option>Intermediário</option>
+                  <option>Iniciante</option>
+                </select>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={editingAthlete.vanKmh}
+                  onChange={(e) =>
+                    setEditingAthlete({ ...editingAthlete, vanKmh: e.target.value })
+                  }
+                  placeholder="VAN km/h"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black"
+              >
+                Salvar Alterações
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {resultado && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <form onSubmit={salvarResultado} className="bg-white w-full max-w-sm rounded-2xl p-6 space-y-3">
+            <h3 className="font-black">Como foi o treino?</h3>
+            <label className="block text-sm font-bold">
+              Distância (km)
+              <input
+                required
+                inputMode="decimal"
+                placeholder="8,5"
+                value={resultado.km}
+                onChange={(e) => setResultado({ ...resultado, km: e.target.value })}
+                className="w-full px-3 py-3 rounded-xl border border-slate-300"
+              />
+            </label>
+            <label className="block text-sm font-bold">
+              Tempo (mm:ss ou h:mm:ss)
+              <input
+                required
+                placeholder="42:30"
+                value={resultado.tempo}
+                onChange={(e) => setResultado({ ...resultado, tempo: e.target.value })}
+                className="w-full px-3 py-3 rounded-xl border border-slate-300"
+              />
+            </label>
+            <button className="w-full py-3 rounded-xl bg-orange-500 text-white font-black">
+              Salvar
+            </button>
+            <button type="button" onClick={() => setResultado(null)} className="w-full text-sm underline">
+              Cancelar
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* CONTEÚDO PRINCIPAL */}
+      <main className="max-w-5xl mx-auto px-4 py-6">
+        {loadingData && (
+          <div className="mb-4 text-center text-xs font-bold text-slate-500 py-6">
+            Carregando dados da nuvem...
+          </div>
+        )}
+
+        {/* ================= TELA INICIAL ================= */}
+        {view === 'home' && (
+          <div className="max-w-md mx-auto space-y-5">
+            <div className="text-center space-y-1.5">
+              <h2 className="text-2xl font-black text-slate-900">Portal do Atleta</h2>
+              <p className="text-xs text-slate-500">
+                Acesse seus treinos semanais, zonas de ritmo e calendário G10.
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-2 grid grid-cols-2 gap-1">
+              <button
+                onClick={() => setHomeMode('login')}
+                className={`py-2 rounded-xl text-xs font-black transition ${
+                  homeMode === 'login'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Já sou aluno
+              </button>
+              <button
+                onClick={() => setHomeMode('register')}
+                className={`py-2 rounded-xl text-xs font-black transition ${
+                  homeMode === 'register'
+                    ? 'bg-orange-500 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Quero me cadastrar
+              </button>
+            </div>
+
+            {homeMode === 'login' ? (
+              <form
+                onSubmit={handleStudentLogin}
+                className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4"
+              >
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Selecione seu nome
+                  </label>
+                  <select
+                    value={loginAthleteId}
+                    onChange={(e) => setLoginAthleteId(e.target.value)}
+                    required
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                  >
+                    <option value="">Escolha seu nome...</option>
+                    {approvedAthletes.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.nome} ({a.grupo})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Sua senha (4 dígitos)
+                  </label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    required
+                    value={loginPin}
+                    onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ''))}
+                    placeholder="••••"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm tracking-[0.5em] text-center font-black"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black"
+                >
+                  Entrar nos meus treinos
+                </button>
+              </form>
+            ) : (
+              <form
+                onSubmit={handleSelfRegister}
+                className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-3"
+              >
+                <div className="flex items-center gap-2 text-sm font-black text-slate-900">
+                  <UserPlus className="w-4 h-4 text-orange-500" />
+                  Autocadastro de Atleta
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={selfRegForm.nome}
+                  onChange={(e) => setSelfRegForm({ ...selfRegForm, nome: e.target.value })}
+                  placeholder="Nome completo"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
+                <input
+                  type="tel"
+                  value={selfRegForm.whatsapp}
+                  onChange={(e) =>
+                    setSelfRegForm({ ...selfRegForm, whatsapp: e.target.value })
+                  }
+                  placeholder="WhatsApp (opcional)"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      Crie seu PIN (4 dígitos)
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      required
+                      value={selfRegForm.pin}
+                      onChange={(e) =>
+                        setSelfRegForm({
+                          ...selfRegForm,
+                          pin: e.target.value.replace(/\D/g, '')
+                        })
+                      }
+                      placeholder="1234"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tracking-widest text-center font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      Objetivo principal
+                    </label>
+                    <select
+                      value={selfRegForm.objetivo}
+                      onChange={(e) =>
+                        setSelfRegForm({ ...selfRegForm, objetivo: e.target.value })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      <option>5km</option>
+                      <option>10km</option>
+                      <option>21km (Meia)</option>
+                      <option>42km (Maratona)</option>
+                      <option>Saúde / Emagrecimento</option>
+                    </select>
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-black"
+                >
+                  Enviar Cadastro para Aprovação
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* ================= VISÃO DO ALUNO ================= */}
+        {view === 'student' && activeStudent && (
+          <div className="space-y-5">
+            <div className="bg-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span className="text-[11px] font-black uppercase text-orange-400">
+                  Grupo {activeStudent.grupo}
+                </span>
+                <h2 className="text-xl font-black mt-0.5">{activeStudent.nome}</h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  VAN atual: <strong className="text-white">{activeStudent.vanKmh} km/h</strong> (
+                  {formatPace(activeStudent.vanKmh)}/km)
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => setShowPinModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-orange-400" /> Trocar PIN
+                </button>
+                {[
+                  { id: 'workouts', label: 'Treinos', icon: Activity },
+                  { id: 'zones', label: 'Zonas', icon: Clock },
+                  { id: 'calendar', label: 'Calendário', icon: Calendar }
+                ].map((t) => {
+                  const Icon = t.icon;
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => setStudentTab(t.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition ${
+                        studentTab === t.id
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {studentTab === 'workouts' && (
+              <div className="space-y-3">
+                {workouts
+                  .filter(
+                    (w) => w.grupoAlvo === 'Todos' || w.grupoAlvo === activeStudent.grupo
+                  )
+                  .map((w) => {
+                    const targetSpeed = (activeStudent.vanKmh * w.pctVan) / 100;
+                    const isDone = !!completedWorkouts[
+                      `${activeStudent.id}_${w.id}_${currentWeekKey}`
+                    ];
+                    return (
+                      <div
+                        key={w.id}
+                        className={`bg-white border rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4 ${
+                          isDone ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'
+                        }`}
+                      >
+                        <div className="space-y-1 flex-1 min-w-[220px]">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                              {w.dia}
+                            </span>
+                            <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">
+                              {w.tipo}
+                            </span>
+                          </div>
+                          <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
+                          <p className="text-xs text-slate-600">{w.descricao}</p>
+                          {w.tipo === 'Intervalado' && w.repeticoes && (
+                            <p className="text-lg font-black text-slate-900">
+                              {w.repeticoes} x {w.tiroMetros}m
+                              <span className="text-xs text-slate-500">
+                                {' '}• cada tiro em {formatPace((targetSpeed * 1000) / w.tiroMetros)}
+                              </span>
+                            </p>
+                          )}
+                          {w.tipo === 'Fartlek' && w.pctFraco ? (
+                            <p className="text-xs font-bold text-orange-600">
+                              Forte ({w.pctVan}%): {formatPace(targetSpeed)}/km • Fraco ({w.pctFraco}%):{' '}
+                              {formatPace((activeStudent.vanKmh * w.pctFraco) / 100)}/km
+                            </p>
+                          ) : (
+                            <p className="text-xs font-bold text-orange-600">
+                              Ritmo alvo ({w.pctVan}% VAN): {formatPace(targetSpeed)}/km
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          onClick={() =>
+                            activeStudent.grupo === 'Performance' && !isDone
+                              ? setResultado({ workoutId: w.id, km: '', tempo: '' })
+                              : toggleWorkoutDone(w.id)
+                          }
+                          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black transition ${
+                            isDone
+                              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                              : 'bg-slate-900 text-white hover:bg-slate-800'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          {isDone ? 'Concluído' : 'Concluir'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                {!loadingData &&
+                  workouts.filter(
+                    (w) => w.grupoAlvo === 'Todos' || w.grupoAlvo === activeStudent.grupo
+                  ).length === 0 && (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
+                      Nenhum treino cadastrado para o seu grupo ainda.
+                    </div>
+                  )}
+              </div>
+            )}
+
+            {studentTab === 'zones' && (
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-100 text-slate-600 uppercase font-black">
+                    <tr>
+                      <th className="p-3">Zona</th>
+                      <th className="p-3">% VAN</th>
+                      <th className="p-3">Ritmo Alvo</th>
+                      <th className="p-3 hidden sm:table-cell">Objetivo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {ZONES.map((z) => {
+                      const spd = (activeStudent.vanKmh * z.pct) / 100;
+                      return (
+                        <tr key={z.name}>
+                          <td className="p-3 font-black text-slate-900">{z.name}</td>
+                          <td className="p-3 font-bold text-slate-600">{z.pct}%</td>
+                          <td className="p-3 font-black text-orange-600">
+                            {formatPace(spd)}/km
+                          </td>
+                          <td className="p-3 text-slate-500 hidden sm:table-cell">{z.desc}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {studentTab === 'calendar' && (
+              <div className="space-y-5">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {upcomingRaces.map((r) => (
+                    <div
+                      key={r.id}
+                      className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-start gap-3"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                        <Trophy className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-black uppercase text-orange-600">
+                          {r.categoria} • {r.data}
+                        </span>
+                        <h4 className="text-sm font-black text-slate-900 mt-0.5">{r.nome}</h4>
+                        <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5" /> {r.cidade} • {r.distancias}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {pastRaces.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-black uppercase text-slate-400">
+                      Provas Passadas
+                    </h4>
+                    <div className="grid sm:grid-cols-2 gap-3 opacity-70">
+                      {pastRaces.map((r) => (
+                        <div
+                          key={r.id}
+                          className="bg-slate-100 border border-slate-200 rounded-2xl p-3 text-xs"
+                        >
+                          <span className="font-bold text-slate-500">
+                            {r.data} • {r.categoria}
+                          </span>
+                          <p className="font-black text-slate-700">{r.nome}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= ÁREA DO PROFESSOR ================= */}
+        {view === 'coach' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'athletes', label: 'Alunos & Grupos', icon: Users },
+                { id: 'van', label: 'Avaliador VAN', icon: Clock },
+                { id: 'workouts', label: 'Prescrição & Grupos', icon: Activity },
+                { id: 'races', label: 'Provas & G10', icon: Trophy },
+                { id: 'reports', label: 'Relatórios & Frequência', icon: Download }
+              ].map((t) => {
+                const Icon = t.icon;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setCoachTab(t.id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black transition ${
+                      coachTab === t.id
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* ABA: ALUNOS & GRUPOS */}
+            {coachTab === 'athletes' && (
+              <div className="space-y-5">
+                {pendingAthletes.length > 0 && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                    <h3 className="text-sm font-black text-amber-900 flex items-center gap-2">
+                      <UserCheck className="w-4 h-4" /> Cadastros Pendentes de Aprovação (
+                      {pendingAthletes.length})
+                    </h3>
+                    <div className="space-y-2">
+                      {pendingAthletes.map((a) => (
+                        <div
+                          key={a.id}
+                          className="bg-white border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div>
+                            <p className="text-sm font-black text-slate-900">{a.nome}</p>
+                            <p className="text-xs text-slate-500">
+                              Objetivo: {a.objetivo} • WhatsApp: {a.whatsapp || 'N/I'}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {['Performance', 'Intermediário', 'Iniciante'].map((g) => (
+                              <button
+                                key={g}
+                                onClick={() => handleApproveAthlete(a.id, g)}
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                              >
+                                Aprovar ({g})
+                              </button>
+                            ))}
+                            <button
+                              onClick={() => handleRejectAthlete(a.id)}
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold"
+                            >
+                              Recusar
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-sm">
+                  <table className="w-full text-left text-xs min-w-[560px]">
+                    <thead className="bg-slate-100 text-slate-600 uppercase font-black">
+                      <tr>
+                        <th className="p-3">Aluno</th>
+                        <th className="p-3">Grupo</th>
+                        <th className="p-3">VAN</th>
+                        <th className="p-3 text-right">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {approvedAthletes.map((a) => (
+                        <tr key={a.id}>
+                          <td className="p-3 font-black text-slate-900">{a.nome}</td>
+                          <td className="p-3">
+                            <select
+                              value={a.grupo}
+                              onChange={(e) => handleChangeGroup(a.id, e.target.value)}
+                              className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold"
+                            >
+                              <option>Performance</option>
+                              <option>Intermediário</option>
+                              <option>Iniciante</option>
+                            </select>
+                          </td>
+                          <td className="p-3 font-bold text-orange-600">
+                            {a.vanKmh} km/h ({formatPace(a.vanKmh)}/km)
+                          </td>
+                          <td className="p-3 text-right space-x-1">
+                            <button
+                              onClick={() => setEditingAthlete({ ...a })}
+                              title="Editar aluno"
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-600 hover:text-orange-600"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleResetStudentPin(a.id)}
+                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold"
+                            >
+                              Resetar PIN
+                            </button>
+                            <button
+                              onClick={() =>
+                                setConfirmModal({
+                                  title: 'Excluir Aluno',
+                                  message: `Tem certeza que deseja remover ${a.nome} da assessoria?`,
+                                  onConfirm: () => handleRejectAthlete(a.id)
+                                })
+                              }
+                              title="Excluir aluno"
+                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* ABA: AVALIADOR DE VAN */}
+            {coachTab === 'van' && (
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4 max-w-xl">
+                <h3 className="text-base font-black text-slate-900">
+                  Calculadora / Atualização de VAN
+                </h3>
+                <div className="space-y-3">
+                  <select
+                    value={selectedVanAthlete?.id || ''}
+                    onChange={(e) => handleSelectVanAthlete(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                  >
+                    {approvedAthletes.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.nome} — Atual: {a.vanKmh} km/h
+                      </option>
+                    ))}
+                  </select>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">
+                        Distância (metros)
+                      </label>
+                      <select
+                        value={testDistance}
+                        onChange={(e) => setTestDistance(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                      >
+                        <option value="3000">3.000m (Teste VAN)</option>
+                        <option value="5000">5.000m (Prova)</option>
+                        <option value="10000">10.000m (Prova)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">
+                        Tempo (mm:ss)
+                      </label>
+                      <input
+                        type="text"
+                        value={testTime}
+                        onChange={(e) => setTestTime(e.target.value)}
+                        placeholder="12:30"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold text-slate-500 uppercase">
+                      VAN Estimada
+                    </p>
+                    <p className="text-2xl font-black text-orange-600">
+                      {predictedVanKmh} km/h
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[11px] font-bold text-slate-500 uppercase">Pace 100%</p>
+                    <p className="text-lg font-black text-slate-900">
+                      {formatPace(predictedVanKmh)}/km
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleApplyVan}
+                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black"
+                >
+                  Atualizar VAN na Nuvem
+                </button>
+                {selectedVanAthlete &&
+                  Array.isArray(selectedVanAthlete.vanHistory) &&
+                  selectedVanAthlete.vanHistory.length > 0 && (
+                    <div className="pt-3 border-t border-slate-100 space-y-2">
+                      <p className="text-[11px] font-black uppercase text-slate-500">
+                        Histórico de VAN ({selectedVanAthlete.nome})
+                      </p>
+                      <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                        {selectedVanAthlete.vanHistory.map((h, idx) => (
+                          <div
+                            key={`${h.data}_${idx}`}
+                            className="flex items-center justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-lg"
+                          >
+                            <span className="text-slate-500">{h.data}</span>
+                            <span className="font-bold text-slate-700">
+                              {h.distancia}m em {h.tempo}
+                            </span>
+                            <span className="font-black text-orange-600">
+                              {h.vanKmh} km/h
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+              </div>
+            )}
+
+            {/* ABA: PRESCRIÇÃO & GRUPOS */}
+            {coachTab === 'workouts' && (
+              <div className="space-y-5">
+                <form
+                  onSubmit={handleAddWorkout}
+                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <Plus className="w-4 h-4 text-orange-500" />
+                      {editingWorkoutId ? 'Editar Treino' : 'Prescrever Novo Treino'}
+                    </h3>
+                    {editingWorkoutId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingWorkoutId(null);
+                          setWorkoutForm({
+                            dia: 'Terça-feira',
+                            titulo: '',
+                            grupoAlvo: 'Todos',
+                            tipo: 'Intervalado',
+                            pctVan: 95,
+                            tiroMetros: 1000,
+                            descricao: ''
+                          });
+                        }}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                      >
+                        Cancelar edição
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    <select
+                      value={workoutForm.dia}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, dia: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      {Object.keys(WEEK_DAY_ORDER).map((d) => (
+                        <option key={d}>{d}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={workoutForm.grupoAlvo}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, grupoAlvo: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      <option>Todos</option>
+                      <option>Performance</option>
+                      <option>Intermediário</option>
+                      <option>Iniciante</option>
+                    </select>
+                    <select
+                      value={workoutForm.tipo}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, tipo: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      <option>Intervalado</option>
+                      <option>Fartlek</option>
+                      <option>Contínuo / Rodagem</option>
+                      <option>Tempo Run</option>
+                      <option>Longão</option>
+                      <option>Regenerativo</option>
+                    </select>
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    <input
+                      type="text"
+                      required
+                      value={workoutForm.titulo}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, titulo: e.target.value })
+                      }
+                      placeholder="Título do treino"
+                      className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={workoutForm.distanciaKm || ''}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, distanciaKm: e.target.value })
+                      }
+                      placeholder="Distância (km)"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="number"
+                      min="50"
+                      max="120"
+                      value={workoutForm.pctVan}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, pctVan: e.target.value })
+                      }
+                      placeholder="% da VAN"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+                  {workoutForm.tipo === 'Intervalado' && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="text-xs font-bold">
+                        Repetições
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="5"
+                          value={workoutForm.repeticoes || ''}
+                          onChange={(e) =>
+                            setWorkoutForm({ ...workoutForm, repeticoes: e.target.value })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                        />
+                      </label>
+                      <label className="text-xs font-bold">
+                        Distância do tiro (m)
+                        <input
+                          type="number"
+                          min="50"
+                          step="50"
+                          placeholder="1000"
+                          value={workoutForm.tiroMetros || ''}
+                          onChange={(e) =>
+                            setWorkoutForm({ ...workoutForm, tiroMetros: e.target.value })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                        />
+                      </label>
+                    </div>
+                  )}
+                  {workoutForm.tipo === 'Fartlek' && (
+                    <label className="block text-xs font-bold">
+                      % da VAN no ritmo fraco (o campo % da VAN acima é o forte)
+                      <input
+                        type="number"
+                        min="40"
+                        max="100"
+                        placeholder="65"
+                        value={workoutForm.pctFraco || ''}
+                        onChange={(e) =>
+                          setWorkoutForm({ ...workoutForm, pctFraco: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </label>
+                  )}
+                  <textarea
+                    rows={2}
+                    value={workoutForm.descricao}
+                    onChange={(e) =>
+                      setWorkoutForm({ ...workoutForm, descricao: e.target.value })
+                    }
+                    placeholder="Descrição detalhada (aquecimento, parte principal, pausa, desaquecimento)..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black"
+                  >
+                    {editingWorkoutId ? 'Salvar Alterações' : 'Publicar Treino'}
+                  </button>
+                </form>
+
+                <div className="space-y-2">
+                  {workouts.map((w) => (
+                    <div
+                      key={w.id}
+                      className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <span className="text-[11px] font-black uppercase text-orange-600">
+                          {w.dia} • {w.grupoAlvo} • {w.tipo} ({w.pctVan}% VAN)
+                        </span>
+                        <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
+                        <p className="text-xs text-slate-500">{w.descricao}</p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => handleEditWorkout(w)}
+                          title="Editar treino"
+                          className="p-2 text-slate-400 hover:text-orange-600"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() =>
+                            setConfirmModal({
+                              title: 'Excluir Treino',
+                              message: `Deseja excluir o treino "${w.titulo}"?`,
+                              onConfirm: () => handleDeleteWorkout(w.id)
+                            })
+                          }
+                          title="Excluir treino"
+                          className="p-2 text-slate-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ABA: PROVAS & G10 */}
+            {coachTab === 'races' && (
+              <div className="space-y-5">
+                <form
+                  onSubmit={handleAddRace}
+                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-orange-500" />
+                      {editingRaceId ? 'Editar Prova' : 'Adicionar Prova / Etapa G10'}
+                    </h3>
+                    {editingRaceId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingRaceId(null);
+                          setRaceForm({
+                            nome: '',
+                            data: '',
+                            cidade: 'Descoberto / MG',
+                            distancias: '5km / 10km',
+                            categoria: 'Etapa G10'
+                          });
+                        }}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                      >
+                        Cancelar edição
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      required
+                      value={raceForm.nome}
+                      onChange={(e) => setRaceForm({ ...raceForm, nome: e.target.value })}
+                      placeholder="Nome da prova"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="date"
+                      required
+                      value={raceForm.data}
+                      onChange={(e) => setRaceForm({ ...raceForm, data: e.target.value })}
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    <input
+                      type="text"
+                      value={raceForm.cidade}
+                      onChange={(e) => setRaceForm({ ...raceForm, cidade: e.target.value })}
+                      placeholder="Cidade / UF"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={raceForm.distancias}
+                      onChange={(e) =>
+                        setRaceForm({ ...raceForm, distancias: e.target.value })
+                      }
+                      placeholder="Distâncias (ex.: 5km / 10km)"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <select
+                      value={raceForm.categoria}
+                      onChange={(e) =>
+                        setRaceForm({ ...raceForm, categoria: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      <option>Etapa G10</option>
+                      <option>Circuito Regional</option>
+                      <option>Longão / Desafio</option>
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black"
+                  >
+                    {editingRaceId ? 'Salvar Alterações' : 'Adicionar ao Calendário'}
+                  </button>
+                </form>
+
+                <div className="space-y-2">
+                  {races.map((r) => (
+                    <div
+                      key={r.id}
+                      className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <span className="text-[11px] font-black uppercase text-orange-600">
+                          {r.categoria} • {r.data}
+                        </span>
+                        <h4 className="text-sm font-black text-slate-900">{r.nome}</h4>
+                        <p className="text-xs text-slate-500">
+                          {r.cidade} • {r.distancias}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => handleEditRace(r)}
+                          title="Editar prova"
+                          className="p-2 text-slate-400 hover:text-orange-600"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() =>
+                            setConfirmModal({
+                              title: 'Excluir Prova',
+                              message: `Deseja remover "${r.nome}" do calendário?`,
+                              onConfirm: () => handleDeleteRace(r.id)
+                            })
+                          }
+                          title="Excluir prova"
+                          className="p-2 text-slate-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ABA: RELATÓRIOS & FREQUÊNCIA */}
+            {coachTab === 'reports' && (
+              <div className="space-y-4">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-xs space-y-2">
+                  <h3 className="font-black">Resultados do grupo Performance</h3>
+                  {Object.entries(completedWorkouts)
+                    .filter(([, r]) => r.km && r.month === reportMonth)
+                    .sort(([, a], [, b]) => b.completedAt.localeCompare(a.completedAt))
+                    .map(([id, r]) => (
+                      <p key={id}>
+                        {r.completedAt.split('-').reverse().join('/')} •{' '}
+                        <strong>{athletes.find((a) => a.id === r.athleteId)?.nome}</strong> •{' '}
+                        {workouts.find((w) => w.id === r.workoutId)?.titulo || 'Treino removido'} •{' '}
+                        {r.km} km em {r.tempo} (
+                        {formatPace((r.km * 3600) / parseTimeToSeconds(r.tempo))}/km)
+                      </p>
+                    ))}
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <label className="text-xs font-black text-slate-700">
+                      Mês de referência:
+                    </label>
+                    <input
+                      type="month"
+                      value={reportMonth}
+                      onChange={(e) => setReportMonth(e.target.value)}
+                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold"
+                    />
+                    <span className="text-[11px] text-slate-500 font-bold">
+                      ({weeksInReportMonth} semanas)
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleExportCsv}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black"
+                  >
+                    <Download className="w-4 h-4" /> Exportar CSV (Excel)
+                  </button>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-sm">
+                  <table className="w-full text-left text-xs min-w-[520px]">
+                    <thead className="bg-slate-100 text-slate-600 uppercase font-black">
+                      <tr>
+                        <th className="p-3">Aluno</th>
+                        <th className="p-3">Grupo</th>
+                        <th className="p-3">Execução</th>
+                        <th className="p-3">Adesão</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {reportRows.map((row) => (
+                        <tr key={row.athlete.id}>
+                          <td className="p-3 font-black text-slate-900">{row.athlete.nome}</td>
+                          <td className="p-3 text-slate-600">{row.athlete.grupo}</td>
+                          <td className="p-3 font-bold">
+                            {row.done} / {row.available} treinos
+                          </td>
+                          <td className="p-3 w-48">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-orange-500 rounded-full"
+                                  style={{ width: `${row.pct}%` }}
+                                />
+                              </div>
+                              <span className="font-black text-slate-700 w-9 text-right">
+                                {row.pct}%
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}import React, { useEffect, useMemo, useState } from 'react';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -1922,4 +3128,1210 @@ export default function App() {
       {/* MODAL DE CONFIRMAÇÃO DE EXCLUSÃO */}
       {confirmModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-sm rounded-2xl shadow-
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 space-y-4">
+            <h3 className="text-base font-black text-slate-900">{confirmModal.title}</h3>
+            <p className="text-xs text-slate-600">{confirmModal.message}</p>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setConfirmModal(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => {
+                  const fn = confirmModal.onConfirm;
+                  setConfirmModal(null);
+                  fn();
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black"
+              >
+                Confirmar Exclusão
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL TROCAR PIN (ALUNO) */}
+      {showPinModal && activeStudent && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-orange-500" /> Alterar meu PIN
+              </h3>
+              <button onClick={() => setShowPinModal(false)} className="text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleChangeOwnPin} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  PIN atual
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newPinForm.current}
+                  onChange={(e) =>
+                    setNewPinForm({
+                      ...newPinForm,
+                      current: e.target.value.replace(/\D/g, '')
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tracking-widest"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Novo PIN (4 dígitos)
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newPinForm.next}
+                  onChange={(e) =>
+                    setNewPinForm({
+                      ...newPinForm,
+                      next: e.target.value.replace(/\D/g, '')
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tracking-widest"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black"
+              >
+                Salvar Novo PIN
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL EDITAR ALUNO (PROFESSOR) */}
+      {editingAthlete && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900">Editar Aluno</h3>
+              <button onClick={() => setEditingAthlete(null)} className="text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEditedAthlete} className="space-y-3">
+              <input
+                type="text"
+                required
+                value={editingAthlete.nome}
+                onChange={(e) =>
+                  setEditingAthlete({ ...editingAthlete, nome: e.target.value })
+                }
+                placeholder="Nome"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              />
+              <input
+                type="tel"
+                value={editingAthlete.whatsapp || ''}
+                onChange={(e) =>
+                  setEditingAthlete({ ...editingAthlete, whatsapp: e.target.value })
+                }
+                placeholder="WhatsApp"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  value={editingAthlete.grupo}
+                  onChange={(e) =>
+                    setEditingAthlete({ ...editingAthlete, grupo: e.target.value })
+                  }
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                >
+                  <option>Performance</option>
+                  <option>Intermediário</option>
+                  <option>Iniciante</option>
+                </select>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={editingAthlete.vanKmh}
+                  onChange={(e) =>
+                    setEditingAthlete({ ...editingAthlete, vanKmh: e.target.value })
+                  }
+                  placeholder="VAN km/h"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black"
+              >
+                Salvar Alterações
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {resultado && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <form onSubmit={salvarResultado} className="bg-white w-full max-w-sm rounded-2xl p-6 space-y-3">
+            <h3 className="font-black">Como foi o treino?</h3>
+            <label className="block text-sm font-bold">
+              Distância (km)
+              <input
+                required
+                inputMode="decimal"
+                placeholder="8,5"
+                value={resultado.km}
+                onChange={(e) => setResultado({ ...resultado, km: e.target.value })}
+                className="w-full px-3 py-3 rounded-xl border border-slate-300"
+              />
+            </label>
+            <label className="block text-sm font-bold">
+              Tempo (mm:ss ou h:mm:ss)
+              <input
+                required
+                placeholder="42:30"
+                value={resultado.tempo}
+                onChange={(e) => setResultado({ ...resultado, tempo: e.target.value })}
+                className="w-full px-3 py-3 rounded-xl border border-slate-300"
+              />
+            </label>
+            <button className="w-full py-3 rounded-xl bg-orange-500 text-white font-black">
+              Salvar
+            </button>
+            <button type="button" onClick={() => setResultado(null)} className="w-full text-sm underline">
+              Cancelar
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* CONTEÚDO PRINCIPAL */}
+      <main className="max-w-5xl mx-auto px-4 py-6">
+        {loadingData && (
+          <div className="mb-4 text-center text-xs font-bold text-slate-500 py-6">
+            Carregando dados da nuvem...
+          </div>
+        )}
+
+        {/* ================= TELA INICIAL ================= */}
+        {view === 'home' && (
+          <div className="max-w-md mx-auto space-y-5">
+            <div className="text-center space-y-1.5">
+              <h2 className="text-2xl font-black text-slate-900">Portal do Atleta</h2>
+              <p className="text-xs text-slate-500">
+                Acesse seus treinos semanais, zonas de ritmo e calendário G10.
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-2 grid grid-cols-2 gap-1">
+              <button
+                onClick={() => setHomeMode('login')}
+                className={`py-2 rounded-xl text-xs font-black transition ${
+                  homeMode === 'login'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Já sou aluno
+              </button>
+              <button
+                onClick={() => setHomeMode('register')}
+                className={`py-2 rounded-xl text-xs font-black transition ${
+                  homeMode === 'register'
+                    ? 'bg-orange-500 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Quero me cadastrar
+              </button>
+            </div>
+
+            {homeMode === 'login' ? (
+              <form
+                onSubmit={handleStudentLogin}
+                className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4"
+              >
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Selecione seu nome
+                  </label>
+                  <select
+                    value={loginAthleteId}
+                    onChange={(e) => setLoginAthleteId(e.target.value)}
+                    required
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                  >
+                    <option value="">Escolha seu nome...</option>
+                    {approvedAthletes.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.nome} ({a.grupo})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Sua senha (4 dígitos)
+                  </label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    required
+                    value={loginPin}
+                    onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ''))}
+                    placeholder="••••"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm tracking-[0.5em] text-center font-black"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black"
+                >
+                  Entrar nos meus treinos
+                </button>
+              </form>
+            ) : (
+              <form
+                onSubmit={handleSelfRegister}
+                className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-3"
+              >
+                <div className="flex items-center gap-2 text-sm font-black text-slate-900">
+                  <UserPlus className="w-4 h-4 text-orange-500" />
+                  Autocadastro de Atleta
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={selfRegForm.nome}
+                  onChange={(e) => setSelfRegForm({ ...selfRegForm, nome: e.target.value })}
+                  placeholder="Nome completo"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
+                <input
+                  type="tel"
+                  value={selfRegForm.whatsapp}
+                  onChange={(e) =>
+                    setSelfRegForm({ ...selfRegForm, whatsapp: e.target.value })
+                  }
+                  placeholder="WhatsApp (opcional)"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      Crie seu PIN (4 dígitos)
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      required
+                      value={selfRegForm.pin}
+                      onChange={(e) =>
+                        setSelfRegForm({
+                          ...selfRegForm,
+                          pin: e.target.value.replace(/\D/g, '')
+                        })
+                      }
+                      placeholder="1234"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tracking-widest text-center font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      Objetivo principal
+                    </label>
+                    <select
+                      value={selfRegForm.objetivo}
+                      onChange={(e) =>
+                        setSelfRegForm({ ...selfRegForm, objetivo: e.target.value })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      <option>5km</option>
+                      <option>10km</option>
+                      <option>21km (Meia)</option>
+                      <option>42km (Maratona)</option>
+                      <option>Saúde / Emagrecimento</option>
+                    </select>
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-black"
+                >
+                  Enviar Cadastro para Aprovação
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* ================= VISÃO DO ALUNO ================= */}
+        {view === 'student' && activeStudent && (
+          <div className="space-y-5">
+            <div className="bg-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span className="text-[11px] font-black uppercase text-orange-400">
+                  Grupo {activeStudent.grupo}
+                </span>
+                <h2 className="text-xl font-black mt-0.5">{activeStudent.nome}</h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  VAN atual: <strong className="text-white">{activeStudent.vanKmh} km/h</strong> (
+                  {formatPace(activeStudent.vanKmh)}/km)
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => setShowPinModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-orange-400" /> Trocar PIN
+                </button>
+                {[
+                  { id: 'workouts', label: 'Treinos', icon: Activity },
+                  { id: 'zones', label: 'Zonas', icon: Clock },
+                  { id: 'calendar', label: 'Calendário', icon: Calendar }
+                ].map((t) => {
+                  const Icon = t.icon;
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => setStudentTab(t.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition ${
+                        studentTab === t.id
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {studentTab === 'workouts' && (
+              <div className="space-y-3">
+                {workouts
+                  .filter(
+                    (w) => w.grupoAlvo === 'Todos' || w.grupoAlvo === activeStudent.grupo
+                  )
+                  .map((w) => {
+                    const targetSpeed = (activeStudent.vanKmh * w.pctVan) / 100;
+                    const isDone = !!completedWorkouts[
+                      `${activeStudent.id}_${w.id}_${currentWeekKey}`
+                    ];
+                    return (
+                      <div
+                        key={w.id}
+                        className={`bg-white border rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4 ${
+                          isDone ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'
+                        }`}
+                      >
+                        <div className="space-y-1 flex-1 min-w-[220px]">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                              {w.dia}
+                            </span>
+                            <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">
+                              {w.tipo}
+                            </span>
+                          </div>
+                          <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
+                          <p className="text-xs text-slate-600">{w.descricao}</p>
+                          {w.tipo === 'Intervalado' && w.repeticoes && (
+                            <p className="text-lg font-black text-slate-900">
+                              {w.repeticoes} x {w.tiroMetros}m
+                              <span className="text-xs text-slate-500">
+                                {' '}• cada tiro em {formatPace((targetSpeed * 1000) / w.tiroMetros)}
+                              </span>
+                            </p>
+                          )}
+                          {w.tipo === 'Fartlek' && w.pctFraco ? (
+                            <p className="text-xs font-bold text-orange-600">
+                              Forte ({w.pctVan}%): {formatPace(targetSpeed)}/km • Fraco ({w.pctFraco}%):{' '}
+                              {formatPace((activeStudent.vanKmh * w.pctFraco) / 100)}/km
+                            </p>
+                          ) : (
+                            <p className="text-xs font-bold text-orange-600">
+                              Ritmo alvo ({w.pctVan}% VAN): {formatPace(targetSpeed)}/km
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          onClick={() =>
+                            activeStudent.grupo === 'Performance' && !isDone
+                              ? setResultado({ workoutId: w.id, km: '', tempo: '' })
+                              : toggleWorkoutDone(w.id)
+                          }
+                          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black transition ${
+                            isDone
+                              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                              : 'bg-slate-900 text-white hover:bg-slate-800'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          {isDone ? 'Concluído' : 'Concluir'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                {!loadingData &&
+                  workouts.filter(
+                    (w) => w.grupoAlvo === 'Todos' || w.grupoAlvo === activeStudent.grupo
+                  ).length === 0 && (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
+                      Nenhum treino cadastrado para o seu grupo ainda.
+                    </div>
+                  )}
+              </div>
+            )}
+
+            {studentTab === 'zones' && (
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-100 text-slate-600 uppercase font-black">
+                    <tr>
+                      <th className="p-3">Zona</th>
+                      <th className="p-3">% VAN</th>
+                      <th className="p-3">Ritmo Alvo</th>
+                      <th className="p-3 hidden sm:table-cell">Objetivo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {ZONES.map((z) => {
+                      const spd = (activeStudent.vanKmh * z.pct) / 100;
+                      return (
+                        <tr key={z.name}>
+                          <td className="p-3 font-black text-slate-900">{z.name}</td>
+                          <td className="p-3 font-bold text-slate-600">{z.pct}%</td>
+                          <td className="p-3 font-black text-orange-600">
+                            {formatPace(spd)}/km
+                          </td>
+                          <td className="p-3 text-slate-500 hidden sm:table-cell">{z.desc}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {studentTab === 'calendar' && (
+              <div className="space-y-5">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {upcomingRaces.map((r) => (
+                    <div
+                      key={r.id}
+                      className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-start gap-3"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                        <Trophy className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-black uppercase text-orange-600">
+                          {r.categoria} • {r.data}
+                        </span>
+                        <h4 className="text-sm font-black text-slate-900 mt-0.5">{r.nome}</h4>
+                        <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5" /> {r.cidade} • {r.distancias}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {pastRaces.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-black uppercase text-slate-400">
+                      Provas Passadas
+                    </h4>
+                    <div className="grid sm:grid-cols-2 gap-3 opacity-70">
+                      {pastRaces.map((r) => (
+                        <div
+                          key={r.id}
+                          className="bg-slate-100 border border-slate-200 rounded-2xl p-3 text-xs"
+                        >
+                          <span className="font-bold text-slate-500">
+                            {r.data} • {r.categoria}
+                          </span>
+                          <p className="font-black text-slate-700">{r.nome}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= ÁREA DO PROFESSOR ================= */}
+        {view === 'coach' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'athletes', label: 'Alunos & Grupos', icon: Users },
+                { id: 'van', label: 'Avaliador VAN', icon: Clock },
+                { id: 'workouts', label: 'Prescrição & Grupos', icon: Activity },
+                { id: 'races', label: 'Provas & G10', icon: Trophy },
+                { id: 'reports', label: 'Relatórios & Frequência', icon: Download }
+              ].map((t) => {
+                const Icon = t.icon;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setCoachTab(t.id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black transition ${
+                      coachTab === t.id
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* ABA: ALUNOS & GRUPOS */}
+            {coachTab === 'athletes' && (
+              <div className="space-y-5">
+                {pendingAthletes.length > 0 && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                    <h3 className="text-sm font-black text-amber-900 flex items-center gap-2">
+                      <UserCheck className="w-4 h-4" /> Cadastros Pendentes de Aprovação (
+                      {pendingAthletes.length})
+                    </h3>
+                    <div className="space-y-2">
+                      {pendingAthletes.map((a) => (
+                        <div
+                          key={a.id}
+                          className="bg-white border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div>
+                            <p className="text-sm font-black text-slate-900">{a.nome}</p>
+                            <p className="text-xs text-slate-500">
+                              Objetivo: {a.objetivo} • WhatsApp: {a.whatsapp || 'N/I'}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {['Performance', 'Intermediário', 'Iniciante'].map((g) => (
+                              <button
+                                key={g}
+                                onClick={() => handleApproveAthlete(a.id, g)}
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                              >
+                                Aprovar ({g})
+                              </button>
+                            ))}
+                            <button
+                              onClick={() => handleRejectAthlete(a.id)}
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold"
+                            >
+                              Recusar
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-sm">
+                  <table className="w-full text-left text-xs min-w-[560px]">
+                    <thead className="bg-slate-100 text-slate-600 uppercase font-black">
+                      <tr>
+                        <th className="p-3">Aluno</th>
+                        <th className="p-3">Grupo</th>
+                        <th className="p-3">VAN</th>
+                        <th className="p-3 text-right">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {approvedAthletes.map((a) => (
+                        <tr key={a.id}>
+                          <td className="p-3 font-black text-slate-900">{a.nome}</td>
+                          <td className="p-3">
+                            <select
+                              value={a.grupo}
+                              onChange={(e) => handleChangeGroup(a.id, e.target.value)}
+                              className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold"
+                            >
+                              <option>Performance</option>
+                              <option>Intermediário</option>
+                              <option>Iniciante</option>
+                            </select>
+                          </td>
+                          <td className="p-3 font-bold text-orange-600">
+                            {a.vanKmh} km/h ({formatPace(a.vanKmh)}/km)
+                          </td>
+                          <td className="p-3 text-right space-x-1">
+                            <button
+                              onClick={() => setEditingAthlete({ ...a })}
+                              title="Editar aluno"
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-600 hover:text-orange-600"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleResetStudentPin(a.id)}
+                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold"
+                            >
+                              Resetar PIN
+                            </button>
+                            <button
+                              onClick={() =>
+                                setConfirmModal({
+                                  title: 'Excluir Aluno',
+                                  message: `Tem certeza que deseja remover ${a.nome} da assessoria?`,
+                                  onConfirm: () => handleRejectAthlete(a.id)
+                                })
+                              }
+                              title="Excluir aluno"
+                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* ABA: AVALIADOR DE VAN */}
+            {coachTab === 'van' && (
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4 max-w-xl">
+                <h3 className="text-base font-black text-slate-900">
+                  Calculadora / Atualização de VAN
+                </h3>
+                <div className="space-y-3">
+                  <select
+                    value={selectedVanAthlete?.id || ''}
+                    onChange={(e) => handleSelectVanAthlete(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                  >
+                    {approvedAthletes.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.nome} — Atual: {a.vanKmh} km/h
+                      </option>
+                    ))}
+                  </select>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">
+                        Distância (metros)
+                      </label>
+                      <select
+                        value={testDistance}
+                        onChange={(e) => setTestDistance(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                      >
+                        <option value="3000">3.000m (Teste VAN)</option>
+                        <option value="5000">5.000m (Prova)</option>
+                        <option value="10000">10.000m (Prova)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">
+                        Tempo (mm:ss)
+                      </label>
+                      <input
+                        type="text"
+                        value={testTime}
+                        onChange={(e) => setTestTime(e.target.value)}
+                        placeholder="12:30"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold text-slate-500 uppercase">
+                      VAN Estimada
+                    </p>
+                    <p className="text-2xl font-black text-orange-600">
+                      {predictedVanKmh} km/h
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[11px] font-bold text-slate-500 uppercase">Pace 100%</p>
+                    <p className="text-lg font-black text-slate-900">
+                      {formatPace(predictedVanKmh)}/km
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleApplyVan}
+                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black"
+                >
+                  Atualizar VAN na Nuvem
+                </button>
+                {selectedVanAthlete &&
+                  Array.isArray(selectedVanAthlete.vanHistory) &&
+                  selectedVanAthlete.vanHistory.length > 0 && (
+                    <div className="pt-3 border-t border-slate-100 space-y-2">
+                      <p className="text-[11px] font-black uppercase text-slate-500">
+                        Histórico de VAN ({selectedVanAthlete.nome})
+                      </p>
+                      <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                        {selectedVanAthlete.vanHistory.map((h, idx) => (
+                          <div
+                            key={`${h.data}_${idx}`}
+                            className="flex items-center justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-lg"
+                          >
+                            <span className="text-slate-500">{h.data}</span>
+                            <span className="font-bold text-slate-700">
+                              {h.distancia}m em {h.tempo}
+                            </span>
+                            <span className="font-black text-orange-600">
+                              {h.vanKmh} km/h
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+              </div>
+            )}
+
+            {/* ABA: PRESCRIÇÃO & GRUPOS */}
+            {coachTab === 'workouts' && (
+              <div className="space-y-5">
+                <form
+                  onSubmit={handleAddWorkout}
+                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <Plus className="w-4 h-4 text-orange-500" />
+                      {editingWorkoutId ? 'Editar Treino' : 'Prescrever Novo Treino'}
+                    </h3>
+                    {editingWorkoutId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingWorkoutId(null);
+                          setWorkoutForm({
+                            dia: 'Terça-feira',
+                            titulo: '',
+                            grupoAlvo: 'Todos',
+                            tipo: 'Intervalado',
+                            pctVan: 95,
+                            tiroMetros: 1000,
+                            descricao: ''
+                          });
+                        }}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                      >
+                        Cancelar edição
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    <select
+                      value={workoutForm.dia}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, dia: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      {Object.keys(WEEK_DAY_ORDER).map((d) => (
+                        <option key={d}>{d}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={workoutForm.grupoAlvo}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, grupoAlvo: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      <option>Todos</option>
+                      <option>Performance</option>
+                      <option>Intermediário</option>
+                      <option>Iniciante</option>
+                    </select>
+                    <select
+                      value={workoutForm.tipo}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, tipo: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      <option>Intervalado</option>
+                      <option>Fartlek</option>
+                      <option>Contínuo / Rodagem</option>
+                      <option>Tempo Run</option>
+                      <option>Longão</option>
+                      <option>Regenerativo</option>
+                    </select>
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    <input
+                      type="text"
+                      required
+                      value={workoutForm.titulo}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, titulo: e.target.value })
+                      }
+                      placeholder="Título do treino"
+                      className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={workoutForm.distanciaKm || ''}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, distanciaKm: e.target.value })
+                      }
+                      placeholder="Distância (km)"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="number"
+                      min="50"
+                      max="120"
+                      value={workoutForm.pctVan}
+                      onChange={(e) =>
+                        setWorkoutForm({ ...workoutForm, pctVan: e.target.value })
+                      }
+                      placeholder="% da VAN"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+                  {workoutForm.tipo === 'Intervalado' && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="text-xs font-bold">
+                        Repetições
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="5"
+                          value={workoutForm.repeticoes || ''}
+                          onChange={(e) =>
+                            setWorkoutForm({ ...workoutForm, repeticoes: e.target.value })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                        />
+                      </label>
+                      <label className="text-xs font-bold">
+                        Distância do tiro (m)
+                        <input
+                          type="number"
+                          min="50"
+                          step="50"
+                          placeholder="1000"
+                          value={workoutForm.tiroMetros || ''}
+                          onChange={(e) =>
+                            setWorkoutForm({ ...workoutForm, tiroMetros: e.target.value })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                        />
+                      </label>
+                    </div>
+                  )}
+                  {workoutForm.tipo === 'Fartlek' && (
+                    <label className="block text-xs font-bold">
+                      % da VAN no ritmo fraco (o campo % da VAN acima é o forte)
+                      <input
+                        type="number"
+                        min="40"
+                        max="100"
+                        placeholder="65"
+                        value={workoutForm.pctFraco || ''}
+                        onChange={(e) =>
+                          setWorkoutForm({ ...workoutForm, pctFraco: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </label>
+                  )}
+                  <textarea
+                    rows={2}
+                    value={workoutForm.descricao}
+                    onChange={(e) =>
+                      setWorkoutForm({ ...workoutForm, descricao: e.target.value })
+                    }
+                    placeholder="Descrição detalhada (aquecimento, parte principal, pausa, desaquecimento)..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black"
+                  >
+                    {editingWorkoutId ? 'Salvar Alterações' : 'Publicar Treino'}
+                  </button>
+                </form>
+
+                <div className="space-y-2">
+                  {workouts.map((w) => (
+                    <div
+                      key={w.id}
+                      className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <span className="text-[11px] font-black uppercase text-orange-600">
+                          {w.dia} • {w.grupoAlvo} • {w.tipo} ({w.pctVan}% VAN)
+                        </span>
+                        <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
+                        <p className="text-xs text-slate-500">{w.descricao}</p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => handleEditWorkout(w)}
+                          title="Editar treino"
+                          className="p-2 text-slate-400 hover:text-orange-600"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() =>
+                            setConfirmModal({
+                              title: 'Excluir Treino',
+                              message: `Deseja excluir o treino "${w.titulo}"?`,
+                              onConfirm: () => handleDeleteWorkout(w.id)
+                            })
+                          }
+                          title="Excluir treino"
+                          className="p-2 text-slate-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ABA: PROVAS & G10 */}
+            {coachTab === 'races' && (
+              <div className="space-y-5">
+                <form
+                  onSubmit={handleAddRace}
+                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-orange-500" />
+                      {editingRaceId ? 'Editar Prova' : 'Adicionar Prova / Etapa G10'}
+                    </h3>
+                    {editingRaceId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingRaceId(null);
+                          setRaceForm({
+                            nome: '',
+                            data: '',
+                            cidade: 'Descoberto / MG',
+                            distancias: '5km / 10km',
+                            categoria: 'Etapa G10'
+                          });
+                        }}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                      >
+                        Cancelar edição
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      required
+                      value={raceForm.nome}
+                      onChange={(e) => setRaceForm({ ...raceForm, nome: e.target.value })}
+                      placeholder="Nome da prova"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="date"
+                      required
+                      value={raceForm.data}
+                      onChange={(e) => setRaceForm({ ...raceForm, data: e.target.value })}
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    <input
+                      type="text"
+                      value={raceForm.cidade}
+                      onChange={(e) => setRaceForm({ ...raceForm, cidade: e.target.value })}
+                      placeholder="Cidade / UF"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={raceForm.distancias}
+                      onChange={(e) =>
+                        setRaceForm({ ...raceForm, distancias: e.target.value })
+                      }
+                      placeholder="Distâncias (ex.: 5km / 10km)"
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <select
+                      value={raceForm.categoria}
+                      onChange={(e) =>
+                        setRaceForm({ ...raceForm, categoria: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      <option>Etapa G10</option>
+                      <option>Circuito Regional</option>
+                      <option>Longão / Desafio</option>
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black"
+                  >
+                    {editingRaceId ? 'Salvar Alterações' : 'Adicionar ao Calendário'}
+                  </button>
+                </form>
+
+                <div className="space-y-2">
+                  {races.map((r) => (
+                    <div
+                      key={r.id}
+                      className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <span className="text-[11px] font-black uppercase text-orange-600">
+                          {r.categoria} • {r.data}
+                        </span>
+                        <h4 className="text-sm font-black text-slate-900">{r.nome}</h4>
+                        <p className="text-xs text-slate-500">
+                          {r.cidade} • {r.distancias}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => handleEditRace(r)}
+                          title="Editar prova"
+                          className="p-2 text-slate-400 hover:text-orange-600"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() =>
+                            setConfirmModal({
+                              title: 'Excluir Prova',
+                              message: `Deseja remover "${r.nome}" do calendário?`,
+                              onConfirm: () => handleDeleteRace(r.id)
+                            })
+                          }
+                          title="Excluir prova"
+                          className="p-2 text-slate-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ABA: RELATÓRIOS & FREQUÊNCIA */}
+            {coachTab === 'reports' && (
+              <div className="space-y-4">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-xs space-y-2">
+                  <h3 className="font-black">Resultados do grupo Performance</h3>
+                  {Object.entries(completedWorkouts)
+                    .filter(([, r]) => r.km && r.month === reportMonth)
+                    .sort(([, a], [, b]) => b.completedAt.localeCompare(a.completedAt))
+                    .map(([id, r]) => (
+                      <p key={id}>
+                        {r.completedAt.split('-').reverse().join('/')} •{' '}
+                        <strong>{athletes.find((a) => a.id === r.athleteId)?.nome}</strong> •{' '}
+                        {workouts.find((w) => w.id === r.workoutId)?.titulo || 'Treino removido'} •{' '}
+                        {r.km} km em {r.tempo} (
+                        {formatPace((r.km * 3600) / parseTimeToSeconds(r.tempo))}/km)
+                      </p>
+                    ))}
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <label className="text-xs font-black text-slate-700">
+                      Mês de referência:
+                    </label>
+                    <input
+                      type="month"
+                      value={reportMonth}
+                      onChange={(e) => setReportMonth(e.target.value)}
+                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold"
+                    />
+                    <span className="text-[11px] text-slate-500 font-bold">
+                      ({weeksInReportMonth} semanas)
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleExportCsv}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black"
+                  >
+                    <Download className="w-4 h-4" /> Exportar CSV (Excel)
+                  </button>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-sm">
+                  <table className="w-full text-left text-xs min-w-[520px]">
+                    <thead className="bg-slate-100 text-slate-600 uppercase font-black">
+                      <tr>
+                        <th className="p-3">Aluno</th>
+                        <th className="p-3">Grupo</th>
+                        <th className="p-3">Execução</th>
+                        <th className="p-3">Adesão</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {reportRows.map((row) => (
+                        <tr key={row.athlete.id}>
+                          <td className="p-3 font-black text-slate-900">{row.athlete.nome}</td>
+                          <td className="p-3 text-slate-600">{row.athlete.grupo}</td>
+                          <td className="p-3 font-bold">
+                            {row.done} / {row.available} treinos
+                          </td>
+                          <td className="p-3 w-48">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-orange-500 rounded-full"
+                                  style={{ width: `${row.pct}%` }}
+                                />
+                              </div>
+                              <span className="font-black text-slate-700 w-9 text-right">
+                                {row.pct}%
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
