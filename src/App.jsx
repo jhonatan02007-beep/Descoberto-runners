@@ -4,15 +4,12 @@ import {
   getAuth,
   onAuthStateChanged,
   signInAnonymously,
-  signInWithCustomToken,
-  signInWithEmailAndPassword,
-  signOut
+  signInWithCustomToken
 } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
   doc,
-  getDoc,
   getFirestore,
   onSnapshot,
   setDoc
@@ -60,11 +57,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'descoberto-runners';
-const isCoachUser = async (uid) => {
-  if (!uid) return false;
-  const snap = await getDoc(doc(db, 'users', uid));
-  return snap.exists() && snap.data()?.role === 'coach';
-};
 
 // Senha do professor lida via variável de ambiente na Vercel (VITE_COACH_PIN)
 // Nunca deixar a senha hardcoded em texto puro no código-fonte.
@@ -166,10 +158,8 @@ export default function App() {
   // Modais e mensagens
   const [toast, setToast] = useState(null);
   const [showCoachModal, setShowCoachModal] = useState(false);
-  const [coachEmail, setCoachEmail] = useState('');
-  const [coachPassword, setCoachPassword] = useState('');
-  const [coachLoginError, setCoachLoginError] = useState('');
-  const [coachSubmitting, setCoachSubmitting] = useState(false);
+  const [coachPinInput, setCoachPinInput] = useState('');
+  const [coachPinError, setCoachPinError] = useState('');
   const [confirmModal, setConfirmModal] = useState(null); // { title, message, onConfirm }
   const [showPinModal, setShowPinModal] = useState(false);
   const [newPinForm, setNewPinForm] = useState({ current: '', next: '' });
@@ -378,38 +368,25 @@ export default function App() {
   // HANDLERS: AUTENTICAÇÃO PROFESSOR E ALUNO
   // ============================================================
   const handleOpenCoachArea = () => {
-    setCoachEmail('');
-    setCoachPassword('');
-    setCoachLoginError('');
-    setCoachSubmitting(false);
+    setCoachPinInput('');
+    setCoachPinError('');
     setShowCoachModal(true);
   };
 
-  const handleCoachLogin = async (e) => {
+  const handleCoachLogin = (e) => {
     e.preventDefault();
-    setCoachLoginError('');
-    setCoachSubmitting(true);
-    try {
-      const cred = await signInWithEmailAndPassword(
-        auth,
-        coachEmail.trim(),
-        coachPassword
+    if (!ENV_COACH_PIN) {
+      setCoachPinError(
+        'Configure a variável VITE_COACH_PIN na Vercel para habilitar o login seguro do professor.'
       );
-      const allowed = await isCoachUser(cred.user.uid);
-      if (!allowed) {
-        await signOut(auth);
-        setCoachLoginError('Esta conta não tem permissão de professor.');
-        return;
-      }
-      setCoachPassword('');
+      return;
+    }
+    if (coachPinInput === ENV_COACH_PIN) {
       setShowCoachModal(false);
       setView('coach');
       showToast('Bem-vindo à Área do Professor!');
-    } catch (err) {
-      console.error('Erro no login do professor:', err);
-      setCoachLoginError('E-mail ou senha inválidos.');
-    } finally {
-      setCoachSubmitting(false);
+    } else {
+      setCoachPinError('Senha incorreta. Tente novamente.');
     }
   };
 
@@ -628,7 +605,7 @@ export default function App() {
       id: targetId,
       ...workoutForm,
       titulo: workoutForm.titulo.trim(),
-      repeticoes: Number(workoutForm.repeticoes) || null,
+            repeticoes: Number(workoutForm.repeticoes) || null,
       pctFraco: Number(workoutForm.pctFraco) || null,
       pctVan: Number(workoutForm.pctVan) || 80,
       tiroMetros: Number(workoutForm.tiroMetros) || 1000
@@ -664,7 +641,7 @@ export default function App() {
       tipo: w.tipo || 'Intervalado',
       pctVan: w.pctVan ?? 95,
       tiroMetros: w.tiroMetros ?? 1000,
-      repeticoes: w.repeticoes || '',
+            repeticoes: w.repeticoes || '',
       pctFraco: w.pctFraco || '',
       descricao: w.descricao || ''
     });
@@ -793,14 +770,13 @@ export default function App() {
           record
         );
         showToast('Treino da semana concluído e salvo na nuvem!');
-        return true;
+         return true;
       } catch (err) {
         console.error('Erro ao salvar conclusão:', err);
         showToast('Erro ao salvar conclusão na nuvem.');
       }
     }
   };
-
   const salvarResultado = async (e) => {
     e.preventDefault();
     const km = Number(resultado.km.replace(',', '.'));
@@ -815,7 +791,6 @@ export default function App() {
     });
     if (ok) setResultado(null);
   };
-
   // ============================================================
   // RELATÓRIO MENSAL & EXPORTAÇÃO CSV (SEMANAS DO MÊS)
   // ============================================================
@@ -954,40 +929,25 @@ export default function App() {
             <form onSubmit={handleCoachLogin} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">
-                  E-mail do Professor
-                </label>
-                <input
-                  type="email"
-                  autoFocus
-                  required
-                  value={coachEmail}
-                  onChange={(e) => setCoachEmail(e.target.value)}
-                  placeholder="professor@exemplo.com"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
                   Senha do Professor
                 </label>
                 <input
                   type="password"
-                  required
-                  value={coachPassword}
-                  onChange={(e) => setCoachPassword(e.target.value)}
+                  autoFocus
+                  value={coachPinInput}
+                  onChange={(e) => setCoachPinInput(e.target.value)}
                   placeholder="Digite sua senha"
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
-                {coachLoginError && (
-                  <p className="text-xs font-bold text-rose-600 mt-1.5">{coachLoginError}</p>
+                {coachPinError && (
+                  <p className="text-xs font-bold text-rose-600 mt-1.5">{coachPinError}</p>
                 )}
               </div>
               <button
                 type="submit"
-                disabled={coachSubmitting}
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-black"
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black"
               >
-                {coachSubmitting ? 'Entrando...' : 'Entrar no Painel'}
+                Entrar no Painel
               </button>
             </form>
           </div>
@@ -1419,7 +1379,7 @@ export default function App() {
                           </div>
                           <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
                           <p className="text-xs text-slate-600">{w.descricao}</p>
-                          {w.tipo === 'Intervalado' && w.repeticoes && (
+                                                    {w.tipo === 'Intervalado' && w.repeticoes && (
                             <p className="text-lg font-black text-slate-900">
                               {w.repeticoes} x {w.tiroMetros}m
                               <span className="text-xs text-slate-500">
@@ -1885,7 +1845,7 @@ export default function App() {
                       className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
                     />
                   </div>
-                  {workoutForm.tipo === 'Intervalado' && (
+                                    {workoutForm.tipo === 'Intervalado' && (
                     <div className="grid grid-cols-2 gap-3">
                       <label className="text-xs font-bold">
                         Repetições
@@ -2098,7 +2058,7 @@ export default function App() {
             {/* ABA: RELATÓRIOS & FREQUÊNCIA */}
             {coachTab === 'reports' && (
               <div className="space-y-4">
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-xs space-y-2">
+                                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-xs space-y-2">
                   <h3 className="font-black">Resultados do grupo Performance</h3>
                   {Object.entries(completedWorkouts)
                     .filter(([, r]) => r.km && r.month === reportMonth)
