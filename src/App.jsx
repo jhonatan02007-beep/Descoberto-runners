@@ -166,8 +166,10 @@ export default function App() {
   // Modais e mensagens
   const [toast, setToast] = useState(null);
   const [showCoachModal, setShowCoachModal] = useState(false);
-  const [coachPinInput, setCoachPinInput] = useState('');
-  const [coachPinError, setCoachPinError] = useState('');
+  const [coachEmail, setCoachEmail] = useState('');
+const [coachPassword, setCoachPassword] = useState('');
+const [coachLoginError, setCoachLoginError] = useState('');
+const [coachSubmitting, setCoachSubmitting] = useState(false);
   const [confirmModal, setConfirmModal] = useState(null); // { title, message, onConfirm }
   const [showPinModal, setShowPinModal] = useState(false);
   const [newPinForm, setNewPinForm] = useState({ current: '', next: '' });
@@ -375,28 +377,41 @@ export default function App() {
   // ============================================================
   // HANDLERS: AUTENTICAÇÃO PROFESSOR E ALUNO
   // ============================================================
-  const handleOpenCoachArea = () => {
-    setCoachPinInput('');
-    setCoachPinError('');
-    setShowCoachModal(true);
-  };
+const handleOpenCoachArea = () => {
+  setCoachEmail('');
+  setCoachPassword('');
+  setCoachLoginError('');
+  setCoachSubmitting(false);
+  setShowCoachModal(true);
+};
 
-  const handleCoachLogin = (e) => {
-    e.preventDefault();
-    if (!ENV_COACH_PIN) {
-      setCoachPinError(
-        'Configure a variável VITE_COACH_PIN na Vercel para habilitar o login seguro do professor.'
-      );
+const handleCoachLogin = async (e) => {
+  e.preventDefault();
+  setCoachLoginError('');
+  setCoachSubmitting(true);
+  try {
+    const cred = await signInWithEmailAndPassword(
+      auth,
+      coachEmail.trim(),
+      coachPassword
+    );
+    const allowed = await isCoachUser(cred.user.uid);
+    if (!allowed) {
+      await signOut(auth);
+      setCoachLoginError('Esta conta não tem permissão de professor.');
       return;
     }
-    if (coachPinInput === ENV_COACH_PIN) {
-      setShowCoachModal(false);
-      setView('coach');
-      showToast('Bem-vindo à Área do Professor!');
-    } else {
-      setCoachPinError('Senha incorreta. Tente novamente.');
-    }
-  };
+    setCoachPassword('');
+    setShowCoachModal(false);
+    setView('coach');
+    showToast('Bem-vindo à Área do Professor!');
+  } catch (err) {
+    console.error('Erro no login do professor:', err);
+    setCoachLoginError('E-mail ou senha inválidos.');
+  } finally {
+    setCoachSubmitting(false);
+  }
+};
 
   const handleSelfRegister = async (e) => {
     e.preventDefault();
@@ -934,27 +949,41 @@ export default function App() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleCoachLogin} className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Senha do Professor
-                </label>
-                <input
-                  type="password"
-                  autoFocus
-                  value={coachPinInput}
-                  onChange={(e) => setCoachPinInput(e.target.value)}
-                  placeholder="Digite sua senha"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-                {coachPinError && (
-                  <p className="text-xs font-bold text-rose-600 mt-1.5">{coachPinError}</p>
-                )}
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black"
-              >
+           const handleOpenCoachArea = () => {
+  setCoachEmail('');
+  setCoachPassword('');
+  setCoachLoginError('');
+  setCoachSubmitting(false);
+  setShowCoachModal(true);
+};
+
+const handleCoachLogin = async (e) => {
+  e.preventDefault();
+  setCoachLoginError('');
+  setCoachSubmitting(true);
+  try {
+    const cred = await signInWithEmailAndPassword(
+      auth,
+      coachEmail.trim(),
+      coachPassword
+    );
+    const allowed = await isCoachUser(cred.user.uid);
+    if (!allowed) {
+      await signOut(auth);
+      setCoachLoginError('Esta conta não tem permissão de professor.');
+      return;
+    }
+    setCoachPassword('');
+    setShowCoachModal(false);
+    setView('coach');
+    showToast('Bem-vindo à Área do Professor!');
+  } catch (err) {
+    console.error('Erro no login do professor:', err);
+    setCoachLoginError('E-mail ou senha inválidos.');
+  } finally {
+    setCoachSubmitting(false);
+  }
+};
                 Entrar no Painel
               </button>
             </form>
