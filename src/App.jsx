@@ -4,7 +4,7 @@ import {
   getAuth,
   onAuthStateChanged,
   signInAnonymously,
-  signInWithCustomToken
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   signOut
 } from 'firebase/auth';
