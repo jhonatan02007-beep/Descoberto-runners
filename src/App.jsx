@@ -1379,6 +1379,11 @@ export default function App() {
                             </span>
                             <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">
                               {w.tipo}
+                              {w.distanciaKm && (
+  <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+    {w.distanciaKm} km
+  </span>
+)}
                             </span>
                           </div>
                           <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
