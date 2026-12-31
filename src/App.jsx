@@ -5,6 +5,8 @@ import {
   onAuthStateChanged,
   signInAnonymously,
   signInWithCustomToken
+  signInWithEmailAndPassword,
+  signOut
 } from 'firebase/auth';
 import {
   collection,
@@ -32,7 +34,8 @@ import {
   UserCheck,
   UserPlus,
   Users,
-  X
+  X,
+  getDoc
 } from 'lucide-react';
 
 // ============================================================
@@ -57,6 +60,11 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'descoberto-runners';
+const isCoachUser = async (uid) => {
+  if (!uid) return false;
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() && snap.data()?.role === 'coach';
+};
 
 // Senha do professor lida via variável de ambiente na Vercel (VITE_COACH_PIN)
 // Nunca deixar a senha hardcoded em texto puro no código-fonte.
