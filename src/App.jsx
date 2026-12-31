@@ -605,6 +605,8 @@ export default function App() {
       id: targetId,
       ...workoutForm,
       titulo: workoutForm.titulo.trim(),
+            repeticoes: Number(workoutForm.repeticoes) || null,
+      pctFraco: Number(workoutForm.pctFraco) || null,
       pctVan: Number(workoutForm.pctVan) || 80,
       tiroMetros: Number(workoutForm.tiroMetros) || 1000
     };
@@ -639,6 +641,8 @@ export default function App() {
       tipo: w.tipo || 'Intervalado',
       pctVan: w.pctVan ?? 95,
       tiroMetros: w.tiroMetros ?? 1000,
+            repeticoes: w.repeticoes || '',
+      pctFraco: w.pctFraco || '',
       descricao: w.descricao || ''
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1375,9 +1379,24 @@ export default function App() {
                           </div>
                           <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
                           <p className="text-xs text-slate-600">{w.descricao}</p>
-                          <p className="text-xs font-bold text-orange-600">
-                            Ritmo alvo ({w.pctVan}% VAN): {formatPace(targetSpeed)}/km
-                          </p>
+                                                    {w.tipo === 'Intervalado' && w.repeticoes && (
+                            <p className="text-lg font-black text-slate-900">
+                              {w.repeticoes} x {w.tiroMetros}m
+                              <span className="text-xs text-slate-500">
+                                {' '}• cada tiro em {formatPace((targetSpeed * 1000) / w.tiroMetros)}
+                              </span>
+                            </p>
+                          )}
+                          {w.tipo === 'Fartlek' && w.pctFraco ? (
+                            <p className="text-xs font-bold text-orange-600">
+                              Forte ({w.pctVan}%): {formatPace(targetSpeed)}/km • Fraco ({w.pctFraco}%):{' '}
+                              {formatPace((activeStudent.vanKmh * w.pctFraco) / 100)}/km
+                            </p>
+                          ) : (
+                            <p className="text-xs font-bold text-orange-600">
+                              Ritmo alvo ({w.pctVan}% VAN): {formatPace(targetSpeed)}/km
+                            </p>
+                          )}
                         </div>
                         <button
                           onClick={() =>
@@ -1826,6 +1845,30 @@ export default function App() {
                       className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
                     />
                   </div>
+                                    {workoutForm.tipo === 'Intervalado' && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="text-xs font-bold">
+                        Repetições
+                        <input type="number" min="1" placeholder="5" value={workoutForm.repeticoes || ''}
+                          onChange={(e) => setWorkoutForm({ ...workoutForm, repeticoes: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                      </label>
+                      <label className="text-xs font-bold">
+                        Distância do tiro (m)
+                        <input type="number" min="50" step="50" placeholder="1000" value={workoutForm.tiroMetros || ''}
+                          onChange={(e) => setWorkoutForm({ ...workoutForm, tiroMetros: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                      </label>
+                    </div>
+                  )}
+                  {workoutForm.tipo === 'Fartlek' && (
+                    <label className="block text-xs font-bold">
+                      % da VAN no ritmo fraco (o campo % da VAN acima é o forte)
+                      <input type="number" min="40" max="100" placeholder="65" value={workoutForm.pctFraco || ''}
+                        onChange={(e) => setWorkoutForm({ ...workoutForm, pctFraco: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                    </label>
+                  )}
                   <textarea
                     rows={2}
                     value={workoutForm.descricao}
