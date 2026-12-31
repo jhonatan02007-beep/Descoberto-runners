@@ -14,7 +14,8 @@ import {
   doc,
   getFirestore,
   onSnapshot,
-  setDoc
+  setDoc,
+  getdoc
 } from 'firebase/firestore';
 import {
   Activity,
@@ -34,8 +35,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
-  X,
-  getDoc
+  X
 } from 'lucide-react';
 
 // ============================================================
