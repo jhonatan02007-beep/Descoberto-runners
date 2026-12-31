@@ -12,10 +12,10 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getFirestore,
   onSnapshot,
-  setDoc,
-  getdoc
+  setDoc
 } from 'firebase/firestore';
 import {
   Activity,
@@ -167,9 +167,9 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [showCoachModal, setShowCoachModal] = useState(false);
   const [coachEmail, setCoachEmail] = useState('');
-const [coachPassword, setCoachPassword] = useState('');
-const [coachLoginError, setCoachLoginError] = useState('');
-const [coachSubmitting, setCoachSubmitting] = useState(false);
+  const [coachPassword, setCoachPassword] = useState('');
+  const [coachLoginError, setCoachLoginError] = useState('');
+  const [coachSubmitting, setCoachSubmitting] = useState(false);
   const [confirmModal, setConfirmModal] = useState(null); // { title, message, onConfirm }
   const [showPinModal, setShowPinModal] = useState(false);
   const [newPinForm, setNewPinForm] = useState({ current: '', next: '' });
@@ -377,41 +377,41 @@ const [coachSubmitting, setCoachSubmitting] = useState(false);
   // ============================================================
   // HANDLERS: AUTENTICAÇÃO PROFESSOR E ALUNO
   // ============================================================
-const handleOpenCoachArea = () => {
-  setCoachEmail('');
-  setCoachPassword('');
-  setCoachLoginError('');
-  setCoachSubmitting(false);
-  setShowCoachModal(true);
-};
-
-const handleCoachLogin = async (e) => {
-  e.preventDefault();
-  setCoachLoginError('');
-  setCoachSubmitting(true);
-  try {
-    const cred = await signInWithEmailAndPassword(
-      auth,
-      coachEmail.trim(),
-      coachPassword
-    );
-    const allowed = await isCoachUser(cred.user.uid);
-    if (!allowed) {
-      await signOut(auth);
-      setCoachLoginError('Esta conta não tem permissão de professor.');
-      return;
-    }
+  const handleOpenCoachArea = () => {
+    setCoachEmail('');
     setCoachPassword('');
-    setShowCoachModal(false);
-    setView('coach');
-    showToast('Bem-vindo à Área do Professor!');
-  } catch (err) {
-    console.error('Erro no login do professor:', err);
-    setCoachLoginError('E-mail ou senha inválidos.');
-  } finally {
+    setCoachLoginError('');
     setCoachSubmitting(false);
-  }
-};
+    setShowCoachModal(true);
+  };
+
+  const handleCoachLogin = async (e) => {
+    e.preventDefault();
+    setCoachLoginError('');
+    setCoachSubmitting(true);
+    try {
+      const cred = await signInWithEmailAndPassword(
+        auth,
+        coachEmail.trim(),
+        coachPassword
+      );
+      const allowed = await isCoachUser(cred.user.uid);
+      if (!allowed) {
+        await signOut(auth);
+        setCoachLoginError('Esta conta não tem permissão de professor.');
+        return;
+      }
+      setCoachPassword('');
+      setShowCoachModal(false);
+      setView('coach');
+      showToast('Bem-vindo à Área do Professor!');
+    } catch (err) {
+      console.error('Erro no login do professor:', err);
+      setCoachLoginError('E-mail ou senha inválidos.');
+    } finally {
+      setCoachSubmitting(false);
+    }
+  };
 
   const handleSelfRegister = async (e) => {
     e.preventDefault();
@@ -628,7 +628,7 @@ const handleCoachLogin = async (e) => {
       id: targetId,
       ...workoutForm,
       titulo: workoutForm.titulo.trim(),
-            repeticoes: Number(workoutForm.repeticoes) || null,
+      repeticoes: Number(workoutForm.repeticoes) || null,
       pctFraco: Number(workoutForm.pctFraco) || null,
       pctVan: Number(workoutForm.pctVan) || 80,
       tiroMetros: Number(workoutForm.tiroMetros) || 1000
@@ -664,7 +664,7 @@ const handleCoachLogin = async (e) => {
       tipo: w.tipo || 'Intervalado',
       pctVan: w.pctVan ?? 95,
       tiroMetros: w.tiroMetros ?? 1000,
-            repeticoes: w.repeticoes || '',
+      repeticoes: w.repeticoes || '',
       pctFraco: w.pctFraco || '',
       descricao: w.descricao || ''
     });
@@ -793,13 +793,14 @@ const handleCoachLogin = async (e) => {
           record
         );
         showToast('Treino da semana concluído e salvo na nuvem!');
-         return true;
+        return true;
       } catch (err) {
         console.error('Erro ao salvar conclusão:', err);
         showToast('Erro ao salvar conclusão na nuvem.');
       }
     }
   };
+
   const salvarResultado = async (e) => {
     e.preventDefault();
     const km = Number(resultado.km.replace(',', '.'));
@@ -814,6 +815,7 @@ const handleCoachLogin = async (e) => {
     });
     if (ok) setResultado(null);
   };
+
   // ============================================================
   // RELATÓRIO MENSAL & EXPORTAÇÃO CSV (SEMANAS DO MÊS)
   // ============================================================
@@ -949,42 +951,43 @@ const handleCoachLogin = async (e) => {
                 <X className="w-5 h-5" />
               </button>
             </div>
-           const handleOpenCoachArea = () => {
-  setCoachEmail('');
-  setCoachPassword('');
-  setCoachLoginError('');
-  setCoachSubmitting(false);
-  setShowCoachModal(true);
-};
-
-const handleCoachLogin = async (e) => {
-  e.preventDefault();
-  setCoachLoginError('');
-  setCoachSubmitting(true);
-  try {
-    const cred = await signInWithEmailAndPassword(
-      auth,
-      coachEmail.trim(),
-      coachPassword
-    );
-    const allowed = await isCoachUser(cred.user.uid);
-    if (!allowed) {
-      await signOut(auth);
-      setCoachLoginError('Esta conta não tem permissão de professor.');
-      return;
-    }
-    setCoachPassword('');
-    setShowCoachModal(false);
-    setView('coach');
-    showToast('Bem-vindo à Área do Professor!');
-  } catch (err) {
-    console.error('Erro no login do professor:', err);
-    setCoachLoginError('E-mail ou senha inválidos.');
-  } finally {
-    setCoachSubmitting(false);
-  }
-};
-                Entrar no Painel
+            <form onSubmit={handleCoachLogin} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  E-mail do Professor
+                </label>
+                <input
+                  type="email"
+                  autoFocus
+                  required
+                  value={coachEmail}
+                  onChange={(e) => setCoachEmail(e.target.value)}
+                  placeholder="professor@exemplo.com"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Senha do Professor
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={coachPassword}
+                  onChange={(e) => setCoachPassword(e.target.value)}
+                  placeholder="Digite sua senha"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+                {coachLoginError && (
+                  <p className="text-xs font-bold text-rose-600 mt-1.5">{coachLoginError}</p>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={coachSubmitting}
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-black"
+              >
+                {coachSubmitting ? 'Entrando...' : 'Entrar no Painel'}
               </button>
             </form>
           </div>
@@ -1416,7 +1419,7 @@ const handleCoachLogin = async (e) => {
                           </div>
                           <h4 className="text-sm font-black text-slate-900">{w.titulo}</h4>
                           <p className="text-xs text-slate-600">{w.descricao}</p>
-                                                    {w.tipo === 'Intervalado' && w.repeticoes && (
+                          {w.tipo === 'Intervalado' && w.repeticoes && (
                             <p className="text-lg font-black text-slate-900">
                               {w.repeticoes} x {w.tiroMetros}m
                               <span className="text-xs text-slate-500">
@@ -1882,7 +1885,7 @@ const handleCoachLogin = async (e) => {
                       className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
                     />
                   </div>
-                                    {workoutForm.tipo === 'Intervalado' && (
+                  {workoutForm.tipo === 'Intervalado' && (
                     <div className="grid grid-cols-2 gap-3">
                       <label className="text-xs font-bold">
                         Repetições
@@ -2095,7 +2098,7 @@ const handleCoachLogin = async (e) => {
             {/* ABA: RELATÓRIOS & FREQUÊNCIA */}
             {coachTab === 'reports' && (
               <div className="space-y-4">
-                                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-xs space-y-2">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 text-xs space-y-2">
                   <h3 className="font-black">Resultados do grupo Performance</h3>
                   {Object.entries(completedWorkouts)
                     .filter(([, r]) => r.km && r.month === reportMonth)
